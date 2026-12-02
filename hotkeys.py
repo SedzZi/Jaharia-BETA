@@ -1,0 +1,197 @@
+"""Global klavye dinleyicisi, hotkey yakalama ve makro tetikleme.
+
+Tek bir on_press/on_release cifti kurulur; hangi makronun calacagi AppState'ten
+okunur. Boylece sekmeler kurulmasa da dinleyiciler acilistan itibaren aktiftir.
+"""
+import keyboard
+
+from engine import macros
+
+_MODIFIERS = (
+    "ctrl", "alt", "shift",
+    "left ctrl", "right ctrl", "left alt", "right alt",
+    "left shift", "right shift",
+    "left windows", "right windows", "left cmd", "right cmd",
+)
+
+_LETHAL_MAP = {
+    "Dash Style 1": ("wait4", macros.lethaldashstyle1),
+    "Dash Style 2": ("wait5", macros.lethaldashstyle2),
+    "Dash Style 3": ("wait11", macros.lethaldashstyle3),
+}
+
+_TWIST_MAP = {
+    "Dash Style 1": macros.twistdashstyle1,
+    "Dash Style 2": macros.twistdashstyle2,
+    "Dash Style 3": macros.twistdashstyle3,
+}
+
+
+class HotkeyManager:
+    def __init__(self, state, refresh_hud=None):
+        self.state = state
+        self.refresh_hud = refresh_hud or (lambda: None)
+        self._down_keys = set()
+        self._capture_owner = None
+        self._capture_done = None
+        self._started = False
+
+    # ------------------------------------------------------------- yasam dongusu
+    def start(self):
+        if self._started:
+            return
+        keyboard.on_press(self._on_press)
+        keyboard.on_release(self._on_release)
+        self._started = True
+
+    # ---------------------------------------------------------------- olaylar
+    def _on_release(self, event):
+        name = (getattr(event, "name", "") or "").lower()
+        if name:
+            self._down_keys.discard(name)
+
+    def _on_press(self, event):
+        name = (getattr(event, "name", "") or "").lower()
+        if not name:
+            return
+        # Auto-repeat korumasi: tus birakilana kadar ikinci tetik yok.
+        if name in self._down_keys:
+            return
+        self._down_keys.add(name)
+
+        try:
+            if self._capture_owner is not None:
+                self._handle_capture_key(name)
+                return
+            self._trigger(name)
+        except Exception as exc:
+            print(f"[hotkeys] tetikleme hatasi: {exc}")
+
+    # ---------------------------------------------------------------- capture
+    def begin_capture(self, owner, on_done):
+        """owner icin hotkey yakalamayi baslat. Ayni owner tekrar cagrilirsa iptal."""
+        if self._capture_owner == owner:
+            self.cancel_capture(owner)
+            return False
+        if self._capture_owner is not None:
+            self.cancel_capture()  # baska sekmede yarim kalan capture'i kapat
+        self._capture_owner = owner
+        self._capture_done = on_done
+        return True
+
+    def cancel_capture(self, owner=None):
+        if self._capture_owner is None:
+            return
+        if owner is not None and owner != self._capture_owner:
+            return
+        current, done = self._capture_owner, self._capture_done
+        self._capture_owner = None
+        self._capture_done = None
+        if done is not None:
+            try:
+                done(current, None)
+            except Exception as exc:
+                print(f"[hotkeys] capture iptal callback hatasi: {exc}")
+
+    def _handle_capture_key(self, name):
+        if name == "esc":
+            self._finish_capture(None)
+            return
+        if name in _MODIFIERS:
+            return  # modifier tek basina; kombinasyon beklenir
+        mods = [m for m in ("ctrl", "alt", "shift") if keyboard.is_pressed(m)]
+        combo = "+".join(mods + [name])
+        self._finish_capture(combo)
+
+    def _finish_capture(self, combo):
+        owner, done = self._capture_owner, self._capture_done
+        self._capture_owner = None
+        self._capture_done = None
+        if owner is None:
+            return
+        try:
+            if combo:
+                self.state.macro_settings(owner)["hotkey"] = combo
+            if done is not None:
+                done(owner, combo)
+            self.refresh_hud()
+        except Exception as exc:
+            print(f"[hotkeys] capture tamamlama hatasi: {exc}")
+
+    # ---------------------------------------------------------------- tetikleme
+    @staticmethod
+    def _matches(hotkey, name):
+        parts = (hotkey or "").split("+")
+        need_mods, key = parts[:-1], parts[-1]
+        if name != key:
+            return False
+        for m in need_mods:
+            if not keyboard.is_pressed(m):
+                return False
+        if not need_mods:
+            for m in ("ctrl", "alt", "shift"):
+                if keyboard.is_pressed(m):
+                    return False
+        return True
+
+    def _roblox_allows(self):
+        if not self.state.roblox_check:
+            return True
+        from engine.roblox import is_roblox_active
+        return is_roblox_active()
+
+    def _trigger(self, name):
+        # Her grup ayri denenir; biri hata verse de digerleri etkilenmez
+        # (eski yapida her dinleyici kendi try/except'ine sahipti).
+        for fn in (self._trigger_lethal, self._trigger_twist, self._trigger_backdash):
+            try:
+                fn(name)
+            except Exception as exc:
+                print(f"[hotkeys] {fn.__name__} hatasi: {exc}")
+
+    def _trigger_lethal(self, name):
+        st = self.state.lethal
+        style = st.get("style")
+        if not st.get("enabled") or style not in _LETHAL_MAP:
+            return
+        if not self._matches(st.get("hotkey") or "r", name):
+            return
+        wait_key, macro_fn = _LETHAL_MAP[style]
+        waits = st.get("wait_times", {}).get(style, {})
+        try:
+            macros.WAIT_TIMES[wait_key] = int(waits[wait_key])
+        except (KeyError, TypeError, ValueError):
+            pass
+        if not self._roblox_allows():
+            return
+        macros.run_macro(macro_fn)
+
+    def _trigger_twist(self, name):
+        st = self.state.twist
+        style = st.get("style")
+        if not st.get("enabled") or style not in _TWIST_MAP:
+            return
+        if not self._matches(st.get("hotkey") or "e", name):
+            return
+        macros.WAIT_TIMES.update(st.get("wait_times", {}).get(style, {}))
+        if not self._roblox_allows():
+            return
+        macros.run_macro(_TWIST_MAP[style])
+
+    def _trigger_backdash(self, name):
+        for sub, st in self.state.backdash.items():
+            if not st.get("enabled"):
+                continue
+            if not self._matches(st.get("hotkey") or "s", name):
+                continue
+            if not self._roblox_allows():
+                continue
+            waits = st.get("wait_times", {})
+            macros.WAIT_TIMES.update(
+                {k: v for k, v in waits.items()
+                 if isinstance(k, str) and k.startswith("wait")}
+            )
+            table = (macros.BACKDASH_MACROS_ON
+                     if st.get("auto_activate", True)
+                     else macros.BACKDASH_MACROS_OFF)
+            macros.run_macro(table[sub])

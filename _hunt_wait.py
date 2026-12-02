@@ -22,21 +22,19 @@ HUD_BAK = HUD + ".testbak"
 if os.path.exists(HUD):
     shutil.copy2(HUD, HUD_BAK)
 
-# ---------- 1) macro_gui'yi baslatmadan yukle ----------
-src = io.open(GUI, encoding="utf-8").read()
-_orig_app = ft.app
-ft.app = lambda *a, **k: None  # dosya sonundaki ft.app() calismasin
-M = {"__name__": "macro_gui_under_test", "__file__": GUI}
-try:
-    exec(compile(src, GUI, "exec"), M)
-finally:
-    ft.app = _orig_app
+# ---------- 1) yeni modulleri yukle ----------
+import main as app_main
+import config_manager
+import engine.input as engine_input
+import engine.macros as engine_macros
+import hotkeys as hotkeys_mod
 
 
 # ---------- 2) klavye / motor stub'lari ----------
 class StubKeyboard:
     def __init__(self):
         self.handlers = []
+        self.release_handlers = []
 
     def on_press(self, cb, *a, **k):
         self.handlers.append(cb)
@@ -45,7 +43,7 @@ class StubKeyboard:
         return False
 
     def on_release(self, cb, *a, **k):
-        pass
+        self.release_handlers.append(cb)
 
     def add_hotkey(self, *a, **k):
         pass
@@ -55,8 +53,7 @@ class StubKeyboard:
 
 
 kb = StubKeyboard()
-M["keyboard"] = kb
-M["winmm"] = SimpleNamespace(timeBeginPeriod=lambda x: 0, timeEndPeriod=lambda x: 0)
+hotkeys_mod.keyboard = kb
 
 sleeps, keys = [], []
 
@@ -81,10 +78,16 @@ def rec_mouse_up():
     keys.append(("mouseup", "left"))
 
 
-M["sleep_ms"] = rec_sleep
-M["key_down"], M["key_up"] = rec_key_down, rec_key_up
-M["mouse_down"], M["mouse_up"] = rec_mouse_down, rec_mouse_up
-M["_send"] = lambda *a: None  # emniyet: gercek SendInput olmasin
+# Makrolar engine.input uzerinden calisir; tum giris noktalarini stub'la.
+engine_input.sleep_ms = rec_sleep
+engine_macros.sleep_ms = rec_sleep
+engine_input.key_down, engine_input.key_up = rec_key_down, rec_key_up
+engine_input.mouse_down, engine_input.mouse_up = rec_mouse_down, rec_mouse_up
+engine_input._send = lambda *a: None          # gercek SendInput olmasin
+engine_input.mouse_move = lambda *a, **k: None
+engine_macros.mouse_move = lambda *a, **k: None
+engine_macros.release_all = lambda: None
+M = engine_macros
 
 
 # ---------- 3) Fake page + agac yardimcilari ----------
@@ -177,7 +180,7 @@ def has_text(node, *wanted):
 def wait_macro(timeout=5.0):
     end = time.time() + timeout
     while time.time() < end:
-        if not M["_macro_lock"].locked():
+        if not M._macro_lock.locked():
             time.sleep(0.05)
             return True
         time.sleep(0.01)
@@ -193,7 +196,7 @@ def check(label, cond, extra=""):
         FAILED.append(label)
 
 page = FakePage()
-M["main"](page)
+app_main.main(page)
 root = page.roots[0]
 print("\n=== Backdash bug-hunt testi ===")
 
@@ -209,6 +212,8 @@ listener = kb.handlers[-1]
 
 def press(name):
     listener(SimpleNamespace(event_type="down", name=name))
+    if kb.release_handlers:
+        kb.release_handlers[-1](SimpleNamespace(event_type="up", name=name))
 
 subs = find(root, lambda c: str(getattr(c, "data", "")).startswith("Backdash + ") and getattr(c, "on_click", None))
 check("4 alt-sekme butonu var", len(subs) == 4, str([s.data for s in subs]))
@@ -261,6 +266,17 @@ fs[1].on_change(None)
 
 set_enabled(True)
 check("ON MACRO isaretlendi", enable_cb().value is True)
+
+# Auto-repeat: tus birakilmadan ikinci down yeni makro baslatmamali.
+sleeps.clear(); keys.clear()
+listener(SimpleNamespace(event_type="down", name="z"))
+wait_macro()
+first_burst = list(sleeps)
+listener(SimpleNamespace(event_type="down", name="z"))
+time.sleep(0.05)
+check("Auto-repeat korumasi: tus birakilmadan ikinci tetik yok",
+      sleeps == first_burst, f"{first_burst} vs {sleeps}")
+kb.release_handlers[-1](SimpleNamespace(event_type="up", name="z"))
 
 sleeps.clear(); keys.clear()
 press("z")
@@ -353,7 +369,7 @@ check("Sekme degisince capture iptal (sub1 hotkey bozulmadi)", ent1.get("hotkey"
 
 # ---------- 9) Config Apply: kismi _wait_times dict'i (eski config) ----------
 tmpcfg = tempfile.mkdtemp(prefix="bd_cfg_")
-cm = M["config_manager"]
+cm = config_manager
 old_dir = cm.CFG_DIR
 cm.CFG_DIR = tmpcfg
 cfg = {
@@ -398,7 +414,16 @@ check("Kismi config sonrasi makro 999 ile calisti", sleeps[:1] == [999], str(sle
 check("Apply/Capture boyunca hata snack'i yok",
       not any(str(s).startswith("Error") for s in page.snacks), str(page.snacks))
 
-# ---------- 10) Temizlik + rapor ----------
+# ---------- 10) Acilmamis sekmeler sonradan sorunsuz kuruluyor mu ----------
+for tab_name, title in (("lethal", "Lethal"), ("twist", "Twist")):
+    tab_btn = find(root, lambda c, n=tab_name: getattr(c, "data", None) == n
+                   and getattr(c, "on_click", None))
+    check(f"{title} sekme butonu bulundu", len(tab_btn) == 1)
+    tab_btn[0].on_click(SimpleNamespace(control=tab_btn[0]))
+    reattach()
+    check(f"{title} sekmesi Apply sonrasi kuruldu", has_text(root, title))
+
+# ---------- 11) Temizlik + rapor ----------
 cm.CFG_DIR = old_dir
 shutil.rmtree(tmpcfg, ignore_errors=True)
 if os.path.exists(HUD_BAK):

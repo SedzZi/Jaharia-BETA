@@ -55,19 +55,10 @@ class ModProxy:
 
 
 def load_modules():
-    """macro_test dogrudan, macro_gui ise ft.app notrlestirilerek yuklenir."""
-    import macro_test as T
+    """SendInput katmani artik engine.input modulunde yasar."""
+    import engine.input as I
 
-    GUI = os.path.join(ROOT, "macro_gui.py")
-    src = io.open(GUI, encoding="utf-8").read()
-    orig = ft.app
-    ft.app = lambda *a, **k: None
-    G = {"__name__": "macro_gui_under_test", "__file__": GUI}
-    try:
-        exec(compile(src, GUI, "exec"), G)
-    finally:
-        ft.app = orig
-    return [("macro_gui.py", ModProxy(G)), ("macro_test.py", ModProxy(T))]
+    return [("engine/input.py", ModProxy(I))]
 
 
 def instrument(mod):

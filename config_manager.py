@@ -4,8 +4,20 @@ Loads/saves complete macro profiles as JSON in ./configs/
 """
 import json
 import os
+import re
+import tempfile
 
 CFG_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "configs")
+
+_INVALID_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
+
+
+def sanitize_name(name):
+    """Dosya adi olarak guvenli bir config adi uret."""
+    name = str(name or "").strip()
+    name = _INVALID_CHARS.sub("_", name)
+    name = name.strip(" .")
+    return name or "config"
 
 
 def ensure_dir():
@@ -18,7 +30,7 @@ def list_configs():
 
 
 def config_path(name):
-    return os.path.join(CFG_DIR, name + ".json")
+    return os.path.join(CFG_DIR, sanitize_name(name) + ".json")
 
 
 def config_exists(name):
@@ -26,10 +38,23 @@ def config_exists(name):
 
 
 def save_config(name, data):
+    """Atomik yaz: once tmp dosyaya yaz, sonra os.replace ile degistir."""
     ensure_dir()
     path = config_path(name)
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
+    fd, tmp = tempfile.mkstemp(prefix=".cfg_", suffix=".tmp", dir=CFG_DIR)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2, ensure_ascii=False)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+    except Exception:
+        try:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+        except OSError as exc:
+            print(f"[config] gecici dosya silinemedi: {exc}")
+        raise
     return path
 
 

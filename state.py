@@ -1,0 +1,251 @@
+"""Uygulamanin tek dogru durum kaynagi.
+
+Sekmeler bu sinifi okur/yazar; config'e `to_dict()` ile cevrilir, eski veya
+kismi config'ler `from_dict()` icinde varsayilanlarla tamamlanir.
+"""
+import copy
+
+from engine.macros import WAIT_TIMES as _MACRO_WAIT_TIMES
+from engine.macros import roblox_sensitivity_calculator
+
+# Calisma aninda WAIT_TIMES degisebilir; config varsayilanlari icin import
+# anindaki kopyayi kullan ki eksik anahtarlar son tetikten etkilenmesin.
+_WAIT_DEFAULTS = dict(_MACRO_WAIT_TIMES)
+
+STYLES = ("Dash Style 1", "Dash Style 2", "Dash Style 3")
+
+LETHAL_WAIT_KEYS = {
+    "Dash Style 1": ("wait4", "wait5", "wait11"),
+    "Dash Style 2": ("wait4", "wait5", "wait11"),
+    "Dash Style 3": ("wait4", "wait5", "wait11"),
+}
+
+TWIST_WAIT_KEYS = {
+    "Dash Style 1": ("wait1", "wait2", "wait3"),
+    "Dash Style 2": ("wait7", "wait8", "wait9"),
+    "Dash Style 3": ("wait10",),
+}
+
+BACKDASH_SUBS = ("Backdash + 1", "Backdash + 2", "Backdash + 3", "Backdash + 4")
+
+BACKDASH_WAIT_KEYS = {
+    "Backdash + 1": (("wait12", "wait13"), ("wait20", "wait21")),
+    "Backdash + 2": (("wait14", "wait15"), ("wait22", "wait23")),
+    "Backdash + 3": (("wait16", "wait17"), ("wait24", "wait25")),
+    "Backdash + 4": (("wait18", "wait19"), ("wait26", "wait27")),
+}
+
+BACKDASH_DEFAULT_HOTKEYS = {
+    "Backdash + 1": "z", "Backdash + 2": "x",
+    "Backdash + 3": "c", "Backdash + 4": "v",
+}
+
+LETHAL_NAME = "Lethal"
+TWIST_NAME = "Twist"
+
+
+def _default_wait(key, fallback=10):
+    try:
+        return max(0, int(_WAIT_DEFAULTS.get(key, fallback)))
+    except (TypeError, ValueError):
+        return fallback
+
+
+def _as_wait(value, fallback):
+    """Config'ten gelen wait degerini guvenli int'e cevir."""
+    try:
+        return max(0, int(value))
+    except (TypeError, ValueError):
+        return fallback
+
+
+def _default_lethal_waits():
+    return {
+        style: {k: _default_wait(k, 200) for k in keys}
+        for style, keys in LETHAL_WAIT_KEYS.items()
+    }
+
+
+def _default_twist_waits():
+    return {
+        style: {k: _default_wait(k, 0) for k in keys}
+        for style, keys in TWIST_WAIT_KEYS.items()
+    }
+
+
+def _default_backdash_waits(name):
+    auto_keys, off_keys = BACKDASH_WAIT_KEYS[name]
+    return {k: _default_wait(k, 10) for k in auto_keys + off_keys}
+
+
+class AppState:
+    """Tum makro, overlay ve Roblox ayarlarini tutar."""
+
+    def __init__(self):
+        self._listeners = []
+        self.reset()
+
+    # ---------------------------------------------------------------- defaults
+    def reset(self):
+        self.roblox_sensitivity = "0.4"
+        self.roblox_check = False
+        self.overlay_enabled = False
+        self.overlay_locked = True
+        self.hud_pos = None
+
+        self.lethal = {
+            "enabled": False,
+            "hotkey": "r",
+            "style": "Dash Style 1",
+            "wait_times": _default_lethal_waits(),
+        }
+        self.twist = {
+            "enabled": False,
+            "hotkey": "e",
+            "style": "Dash Style 1",
+            "wait_times": _default_twist_waits(),
+        }
+        self.backdash = {
+            name: {
+                "enabled": False,
+                "hotkey": BACKDASH_DEFAULT_HOTKEYS[name],
+                "auto_activate": True,
+                "wait_times": _default_backdash_waits(name),
+            }
+            for name in BACKDASH_SUBS
+        }
+
+    # ------------------------------------------------------------- gozlemciler
+    def subscribe(self, fn):
+        """state.notify() cagrildiginda fn() calistirilir."""
+        self._listeners.append(fn)
+        return fn
+
+    def unsubscribe(self, fn):
+        try:
+            self._listeners.remove(fn)
+        except ValueError:
+            pass
+
+    def notify(self):
+        for fn in list(self._listeners):
+            try:
+                fn()
+            except Exception as exc:
+                print(f"[state] on_change hatasi: {exc}")
+
+    # ------------------------------------------------------------- yardimcilar
+    def set_sensitivity(self, value):
+        self.roblox_sensitivity = str(value)
+        roblox_sensitivity_calculator(self.roblox_sensitivity)
+
+    def macro_settings(self, owner):
+        """Sahip adina gore ('Lethal', 'Twist', 'Backdash + 1') ayar dict'i."""
+        if owner == LETHAL_NAME:
+            return self.lethal
+        if owner == TWIST_NAME:
+            return self.twist
+        return self.backdash[owner]
+
+    def to_hud_macros(self):
+        out = []
+        for name in sorted(self.owner_names()):
+            settings = self.macro_settings(name)
+            out.append({
+                "name": name,
+                "hotkey": settings.get("hotkey") or "",
+                "enabled": bool(settings.get("enabled")),
+            })
+        return out
+
+    @staticmethod
+    def owner_names():
+        return (LETHAL_NAME, TWIST_NAME) + BACKDASH_SUBS
+
+    # ---------------------------------------------------------------- config
+    def to_dict(self):
+        macros = []
+        for name in sorted(self.owner_names()):
+            settings = self.macro_settings(name)
+            item = {
+                "enabled": bool(settings.get("enabled")),
+                "hotkey": settings.get("hotkey") or "",
+            }
+            if name in BACKDASH_SUBS:
+                item["auto_activate"] = bool(settings.get("auto_activate", True))
+            else:
+                item["style"] = settings.get("style", "Dash Style 1")
+            item["_wait_times"] = copy.deepcopy(settings.get("wait_times", {}))
+            item["name"] = name
+            macros.append(item)
+
+        return {
+            "macros": macros,
+            "overlay_enabled": bool(self.overlay_enabled),
+            "overlay_locked": bool(self.overlay_locked),
+            "roblox_check": bool(self.roblox_check),
+            "roblox_sensitivity": str(self.roblox_sensitivity),
+            "hud_pos": copy.deepcopy(self.hud_pos),
+        }
+
+    def from_dict(self, cfg):
+        """Eski/kismi config'i yukle; eksik anahtarlari varsayilanla doldur."""
+        cfg = cfg or {}
+        self.reset()
+
+        self.overlay_enabled = bool(cfg.get("overlay_enabled", False))
+        self.overlay_locked = bool(cfg.get("overlay_locked", True))
+        self.roblox_check = bool(cfg.get("roblox_check", False))
+        sens = cfg.get("roblox_sensitivity", "0.4")
+        self.roblox_sensitivity = str(sens)
+        self.hud_pos = copy.deepcopy(cfg.get("hud_pos"))
+
+        by_name = {}
+        for m in cfg.get("macros", []) or []:
+            if isinstance(m, dict) and m.get("name"):
+                by_name[m["name"]] = m
+
+        for name in (LETHAL_NAME, TWIST_NAME):
+            entry = by_name.get(name)
+            if not entry:
+                continue
+            target = self.macro_settings(name)
+            target["enabled"] = bool(entry.get("enabled", False))
+            target["hotkey"] = str(entry.get("hotkey") or target["hotkey"])
+            style = entry.get("style")
+            if style in STYLES:
+                target["style"] = style
+            waits = entry.get("_wait_times")
+            if isinstance(waits, dict):
+                merged = copy.deepcopy(target["wait_times"])
+                for style_name, style_vals in waits.items():
+                    if not isinstance(style_vals, dict):
+                        continue
+                    cur = merged.setdefault(style_name, {})
+                    for k, v in style_vals.items():
+                        cur[k] = _as_wait(v, cur.get(k, _default_wait(k, 0)))
+                for style_name, keys in (LETHAL_WAIT_KEYS.items() if name == LETHAL_NAME
+                                         else TWIST_WAIT_KEYS.items()):
+                    cur = merged.setdefault(style_name, {})
+                    for k in keys:
+                        cur[k] = _as_wait(cur.get(k), _default_wait(k, 200 if name == LETHAL_NAME else 0))
+                target["wait_times"] = merged
+
+        for name, (auto_keys, off_keys) in BACKDASH_WAIT_KEYS.items():
+            entry = by_name.get(name)
+            if not entry:
+                continue
+            target = self.backdash[name]
+            target["enabled"] = bool(entry.get("enabled", False))
+            target["hotkey"] = str(entry.get("hotkey") or target["hotkey"])
+            target["auto_activate"] = bool(entry.get("auto_activate", True))
+            waits = entry.get("_wait_times")
+            merged = copy.deepcopy(target["wait_times"])
+            if isinstance(waits, dict):
+                for k, v in waits.items():
+                    merged[k] = _as_wait(v, merged.get(k, _default_wait(k, 10)))
+            for k in auto_keys + off_keys:
+                merged[k] = _as_wait(merged.get(k), _default_wait(k, 10))
+            target["wait_times"] = merged
+
+        return self
