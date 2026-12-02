@@ -33,17 +33,19 @@ import hotkeys as hotkeys_mod
 # ---------- 2) klavye / motor stub'lari ----------
 class StubKeyboard:
     def __init__(self):
-        self.handlers = []
-        self.release_handlers = []
+        self.hook_handlers = []
 
-    def on_press(self, cb, *a, **k):
-        self.handlers.append(cb)
+    def hook(self, cb, *a, **k):
+        self.hook_handlers.append(cb)
 
     def is_pressed(self, key):
         return False
 
+    def on_press(self, cb, *a, **k):
+        self.hook_handlers.append(cb)
+
     def on_release(self, cb, *a, **k):
-        self.release_handlers.append(cb)
+        pass
 
     def add_hotkey(self, *a, **k):
         pass
@@ -205,15 +207,14 @@ tab = find(root, lambda c: getattr(c, "data", None) == "backdash" and getattr(c,
 check("Backdash sekmeleri bulundu", len(tab) == 1)
 tab[0].on_click(SimpleNamespace(control=tab[0]))
 attach(root, page)  # yeni alt-agac FakePage'e baglanir
-check("Kalici listener kayitli", len(kb.handlers) == 1, f"listener={len(kb.handlers)}")
+check("Kalici listener kayitli", len(kb.hook_handlers) == 1, f"listener={len(kb.hook_handlers)}")
 
-listener = kb.handlers[-1]
+listener = kb.hook_handlers[-1]
 
 
 def press(name):
     listener(SimpleNamespace(event_type="down", name=name))
-    if kb.release_handlers:
-        kb.release_handlers[-1](SimpleNamespace(event_type="up", name=name))
+    listener(SimpleNamespace(event_type="up", name=name))
 
 subs = find(root, lambda c: str(getattr(c, "data", "")).startswith("Backdash + ") and getattr(c, "on_click", None))
 check("4 alt-sekme butonu var", len(subs) == 4, str([s.data for s in subs]))
@@ -276,7 +277,7 @@ listener(SimpleNamespace(event_type="down", name="z"))
 time.sleep(0.05)
 check("Auto-repeat korumasi: tus birakilmadan ikinci tetik yok",
       sleeps == first_burst, f"{first_burst} vs {sleeps}")
-kb.release_handlers[-1](SimpleNamespace(event_type="up", name="z"))
+listener(SimpleNamespace(event_type="up", name="z"))
 
 sleeps.clear(); keys.clear()
 press("z")

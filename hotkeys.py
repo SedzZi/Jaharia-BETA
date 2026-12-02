@@ -1,6 +1,6 @@
 """Global klavye dinleyicisi, hotkey yakalama ve makro tetikleme.
 
-Tek bir on_press/on_release cifti kurulur; hangi makronun calacagi AppState'ten
+Tek bir keyboard.hook dinleyicisi kurulur; hangi makronun calacagi AppState'ten
 okunur. Boylece sekmeler kurulmasa da dinleyiciler acilistan itibaren aktiftir.
 """
 import keyboard
@@ -40,15 +40,24 @@ class HotkeyManager:
     def start(self):
         if self._started:
             return
-        keyboard.on_press(self._on_press)
-        keyboard.on_release(self._on_release)
+        # on_press + on_release birlikte kullanilamaz: keyboard kutuphanesi
+        # bir handler True donunce sonrakileri atliyor ve on_release hic
+        # cagrilmiyor. Tek hook hem down hem up olaylarini alir.
+        keyboard.hook(self._on_event)
         self._started = True
 
     # ---------------------------------------------------------------- olaylar
-    def _on_release(self, event):
+    def _on_event(self, event):
+        etype = (getattr(event, "event_type", "") or "").lower()
         name = (getattr(event, "name", "") or "").lower()
-        if name:
+        if not name:
+            return
+        if etype == "up":
             self._down_keys.discard(name)
+            return
+        if etype != "down":
+            return
+        self._on_press(event)
 
     def _on_press(self, event):
         name = (getattr(event, "name", "") or "").lower()

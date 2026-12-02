@@ -87,16 +87,18 @@ _stop = threading.Event()
 _down_keys = set()
 
 
-def _on_release(event):
-    name = (getattr(event, "name", "") or "").lower()
-    if name:
-        _down_keys.discard(name)
-
-
 def _on_key(event):
-    """Kanitlanmis algilama yontemi (GUI ile ayni): on_press + isim kontrolu."""
+    """Tek hook: hem down hem up. on_press/on_release birlikte kullanilamaz."""
     try:
-        name = (event.name or "").lower()
+        etype = (getattr(event, "event_type", "") or "").lower()
+        name = (getattr(event, "name", "") or "").lower()
+        if not name:
+            return
+        if etype == "up":
+            _down_keys.discard(name)
+            return
+        if etype != "down":
+            return
         if name in _down_keys:
             return  # auto-repeat korumasi
         _down_keys.add(name)
@@ -112,8 +114,7 @@ def main():
     atexit.register(release_all)
     winmm.timeBeginPeriod(1)
     try:
-        keyboard.on_press(_on_key)
-        keyboard.on_release(_on_release)
+        keyboard.hook(_on_key)
         print("Test makro hazir.  Tetik: E   |   Cikis: ESC")
         _stop.wait()
     finally:
