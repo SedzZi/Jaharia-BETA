@@ -69,6 +69,9 @@ try:
     check("roblox_check uygulandi", state.roblox_check is True)
     check("roblox_sensitivity uygulandi", state.roblox_sensitivity == "0.8")
     check("hud_pos uygulandi", state.hud_pos == {"x": 5, "y": 6})
+    check("Eski config: makrolar varsayilan acik", state.macros_on is True)
+    check("Eski config: toggle hotkey varsayilan f4",
+          state.macro_toggle_hotkey == "f4")
 
     bd1 = state.backdash["Backdash + 1"]
     check("Backdash + 1 enabled/hotkey", bd1["enabled"] is True and bd1["hotkey"] == "c")

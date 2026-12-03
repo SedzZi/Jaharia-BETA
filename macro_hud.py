@@ -102,13 +102,22 @@ DEFAULT_STATE = {
     "locked": True,
     "roblox_check": False,
     "macros": [],
+    "macros_on": True,
+    "macro_toggle_hotkey": "f4",
+    "macro_toggle_ts": 0,
 }
 
 _ACCENT = "#26A69A"
 _HOTKEY = "#64D8CB"
 _NAME = "#FFFFFF"
 _SEP = "#6E6E6E"
+_OFF = "#EF5350"
+_GRAY = "#7A7A7A"
+_GRAY_HOT = "#8A8A8A"
+_GRAY_BAR = "#5E5E5E"
 _TRANS = "#000000"  # transparentcolor: siyah = seffaf
+
+TOGGLE_SHOW_SECONDS = 10
 
 state = dict(DEFAULT_STATE)
 _state_lock = threading.Lock()
@@ -157,6 +166,7 @@ class HudOverlay:
         self.saved_pos = [int(p["x"]), int(p["y"])] if p and "x" in p else None  # önceki konum (state dosyasından)
         self.placed_once = False
         self._last_save = 0.0
+        self._last_size = (200, 40)
 
         # sürükleme (yalnızca FREE modda işler; LOCKED'ta tıklamalar geçer)
         self.canvas.bind("<ButtonPress-1>", self.on_press)
@@ -233,11 +243,21 @@ class HudOverlay:
             write_pos(x, y)
 
     # ---- çizim ----
+    def _toggle_visible(self):
+        try:
+            ts = float(state.get("macro_toggle_ts") or 0)
+        except (TypeError, ValueError):
+            ts = 0.0
+        return (time.time() - ts) < TOGGLE_SHOW_SECONDS
+
     def redraw(self):
         self.canvas.delete("all")
         macros = macros_enabled()
+        macros_on = bool(state.get("macros_on", True))
+        show_toggle = self._toggle_visible()
 
-        show = bool(state.get("visible")) and bool(macros)
+        # Makro yoksa bile toggle durumu 10 sn boyunca gosterilebilsin.
+        show = bool(state.get("visible")) and (bool(macros) or show_toggle)
         if show and state.get("roblox_check") and not is_roblox_active():
             show = False
 
@@ -249,54 +269,72 @@ class HudOverlay:
 
         align_right = self._should_align_right()
 
-        # 1) Once metin olculeri
-        line_specs = []
+        # 1) Once satirlari ve metin olculerini hazirla.
+        #    Toggle satiri en ustte; MAKRO OFF iken diger satirlar gri.
+        rows = []
+        if show_toggle:
+            rows.append({
+                "name": "Macro Toggle",
+                "hk": "MACRO ON" if macros_on else "MACRO OFF",
+                "bar": _ACCENT if macros_on else _OFF,
+                "name_color": _NAME,
+                "sep_color": _SEP,
+                "hot_color": _ACCENT if macros_on else _OFF,
+            })
         for m in macros:
-            name = m.get("name") or "?"
-            hk = (m.get("hotkey") or "?").upper()
-            w_name = self.font_name.measure(name)
-            w_sep = self.font_sep.measure("  >>  ")
-            w_hk = self.font_hot.measure(hk)
-            content_w = 3 + 7 + w_name + w_sep + w_hk  # çubuk + boşluk + metinler
-            line_specs.append((name, hk, w_name, w_sep, w_hk, content_w))
+            dim = not macros_on
+            rows.append({
+                "name": m.get("name") or "?",
+                "hk": (m.get("hotkey") or "?").upper(),
+                "bar": _GRAY_BAR if dim else _ACCENT,
+                "name_color": _GRAY if dim else _NAME,
+                "sep_color": _GRAY if dim else _SEP,
+                "hot_color": _GRAY_HOT if dim else _HOTKEY,
+            })
 
-        # 2) Canvas/pencere boyutu (kutu tam kapsasın diye önce genişlet)
-        pad = 6
-        width = max(
-            60,
-            max((s[5] for s in line_specs), default=0) + pad * 2,
-        )
-        height = max(30, len(line_specs) * 18 + 12)
+        line_specs = []
+        for row in rows:
+            w_name = self.font_name.measure(row["name"])
+            w_sep = self.font_sep.measure("  >>  ")
+            w_hk = self.font_hot.measure(row["hk"])
+            content_w = 3 + 7 + w_name + w_sep + w_hk  # çubuk + boşluk + metinler
+            line_specs.append((row, w_name, w_sep, w_hk, content_w))
+
+        # 2) Canvas/pencere boyutu. Kenarlarda bosluk kalmasin diye
+        #    dis padding yok; satir kutulari pencere kenarina kadar uzar.
+        width = max(60, max((s[4] for s in line_specs), default=0))
+        height = max(18, len(line_specs) * 18)
         self.canvas.config(width=width, height=height)
-        self._place(width, height)
+        self._place(width, height, align_right)
 
         # 3) Vurgu çubukları + metinler + HER SATIRIN KENDİ kutusu
         #    (kutu: satırdaki öğelerin GERÇEK bbox'ı + başından/sonundan
         #     eşit uzaklıkta pad)
-        y = 6
-        for (name, hk, w_name, w_sep, w_hk, content_w) in line_specs:
-            x = (width - pad - content_w) if align_right else pad
+        y = 0
+        for (row, w_name, w_sep, w_hk, content_w) in line_specs:
+            name, hk = row["name"], row["hk"]
+            x = (width - content_w) if align_right else 0
             ids = []
             if align_right:
                 # sağ hizada: çubuk metinlerin SAĞINA (ayna)
                 ids.append(self.canvas.create_rectangle(
                     x + content_w - 3, y + 2, x + content_w, y + 16,
-                    fill=_ACCENT, width=0,
+                    fill=row["bar"], width=0,
                 ))
                 tx = x
             else:
                 ids.append(self.canvas.create_rectangle(
-                    x, y + 2, x + 3, y + 16, fill=_ACCENT, width=0,
+                    x, y + 2, x + 3, y + 16, fill=row["bar"], width=0,
                 ))
                 tx = x + 3 + 7
-            ids.append(self.canvas.create_text(tx, y + 9, text=name, fill=_NAME,
-                                    font=self.font_name, anchor="w"))
+            ids.append(self.canvas.create_text(tx, y + 9, text=name,
+                                    fill=row["name_color"], font=self.font_name, anchor="w"))
             tx += w_name
-            ids.append(self.canvas.create_text(tx, y + 9, text="  >>  ", fill=_SEP,
-                                    font=self.font_sep, anchor="w"))
+            ids.append(self.canvas.create_text(tx, y + 9, text="  >>  ",
+                                    fill=row["sep_color"], font=self.font_sep, anchor="w"))
             tx += w_sep
-            ids.append(self.canvas.create_text(tx, y + 9, text=hk, fill=_HOTKEY,
-                                    font=self.font_hot, anchor="w"))
+            ids.append(self.canvas.create_text(tx, y + 9, text=hk,
+                                    fill=row["hot_color"], font=self.font_hot, anchor="w"))
 
             # satırın kendi kutusu (gerçek bbox + eşit pad, en arkaya iner)
             x0 = min(self.canvas.bbox(i)[0] for i in ids)
@@ -316,23 +354,46 @@ class HudOverlay:
         x = self.root.winfo_x()
         return (x + w / 2) > sw / 2
 
-    def _place(self, width, height):
+    def _place(self, width, height, align_right):
         sw = self.root.winfo_screenwidth()
         sh = self.root.winfo_screenheight()
+        old_w, old_h = self._last_size
+        old_x = self.root.winfo_x()
+        old_y = self.root.winfo_y()
+
         if self.saved_pos is not None:
             # önceki konum varsa onu kullan (bir kez)
             x, y = self.saved_pos
             self.saved_pos = None
+        elif not self.placed_once:
+            # ilk açılış: sağ üst
+            x = sw - width - 12
+            y = 8
+        elif align_right:
+            # Sağ kenar sabit kalsin: toggle satiri eklenip kaybolunca
+            # pencere sola kaymasin, yalnizca sola dogru buyusun.
+            x = old_x + old_w - width
+            y = old_y
         else:
-            x = self.root.winfo_x()
-            y = self.root.winfo_y()
-            if not self.placed_once:
-                # ilk açılış: sağ üst
-                x = sw - width - 12
-                y = 8
+            # Sol kenar sabit kalsin.
+            x = old_x
+            y = old_y
+
+        # Kenara cok yakinsa tam yapistir (invisible pencere kenari kalmasin).
+        margin = 2
+        if x <= margin:
+            x = 0
+        if y <= margin:
+            y = 0
+        if x + width >= sw - margin:
+            x = sw - width
+        if y + height >= sh - margin:
+            y = sh - height
+
         x = max(0, min(x, sw - width))
         y = max(0, min(y, sh - height))
         self.placed_once = True
+        self._last_size = (width, height)
         self.root.geometry(f"{width}x{height}+{x}+{y}")
 
     def on_release(self, event):
@@ -348,7 +409,9 @@ class HudOverlay:
         self.apply_flags()  # stil sıfırlanmalarına karşı her döngüde uygula
         # Roblox Check açıkken ön plan değişimi de yeniden çizim tetikler
         fg = is_roblox_active() if state.get("roblox_check") else None
-        sig = json.dumps(state, sort_keys=True) + "|" + str(fg)
+        # 10 sn'lik toggle gosterimi state degismeden de bitsin diye imzaya ekle.
+        sig = (json.dumps(state, sort_keys=True) + "|" + str(fg)
+               + "|" + str(self._toggle_visible()))
         if sig != self.last_signature:
             self.last_signature = sig
             self.redraw()

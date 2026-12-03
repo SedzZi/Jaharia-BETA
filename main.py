@@ -13,6 +13,8 @@ from state import AppState
 from ui import theme
 from ui import tab_backdash, tab_config, tab_general, tab_lethal, tab_twist
 
+BASE = os.path.dirname(os.path.abspath(__file__))
+
 _TABS = {
     "general": tab_general.build,
     "config": tab_config.build,
@@ -50,9 +52,7 @@ def main(page: ft.Page):
     page.window.width = 900
     page.window.height = 600
     page.window.resizable = False
-    page.window.icon = os.path.join(
-        os.path.dirname(os.path.abspath(__file__)), "assest", "logo.ico"
-    )
+    page.window.icon = os.path.join(BASE, "assest", "logo.ico")
     page.padding = 0
     page.margin = 0
 
@@ -67,13 +67,18 @@ def main(page: ft.Page):
     state.set_sensitivity(state.roblox_sensitivity)
 
     def snack(msg):
+        bar = ft.SnackBar(ft.Text(msg))
         try:
-            page.show_snack_bar(ft.SnackBar(ft.Text(msg)))
+            if hasattr(page, "show_snack_bar"):
+                page.show_snack_bar(bar)
+            elif hasattr(page, "open"):
+                page.open(bar)
+            else:
+                page.overlay.append(bar)
+                bar.open = True
+                page.update()
         except Exception as exc:
-            print(f"[main] snack fallback: {exc}")
-            page.snack_bar = ft.SnackBar(ft.Text(msg))
-            page.snack_bar.open = True
-            page.update()
+            print(f"[main] snack gosterilemedi: {exc}")
 
     def refresh_hud(e=None):
         hud_bridge.refresh(state)
@@ -115,7 +120,8 @@ def main(page: ft.Page):
         content=content_switcher,
         expand=True,
         padding=ft.padding.only(left=30, right=30, top=15, bottom=30),
-        bgcolor="#151515",
+        # TEST: arka plan gorseli gorunsun diye yari seffaf panel.
+        bgcolor=ft.Colors.with_opacity(0.78, "#151515"),
         animate=ft.Animation(250, ft.AnimationCurve.EASE_OUT),
         opacity=0,
         animate_opacity=ft.Animation(400, ft.AnimationCurve.EASE_OUT),
@@ -210,7 +216,7 @@ def main(page: ft.Page):
         ),
         width=170,
         expand=False,
-        bgcolor="#0D0D0D",
+        bgcolor=ft.Colors.with_opacity(0.55, "#0D0D0D"),
         padding=ft.padding.only(left=8, right=8),
         offset=ft.Offset(-1.3, 0),
         animate_offset=ft.Animation(450, ft.AnimationCurve.EASE_OUT),
@@ -280,7 +286,7 @@ def main(page: ft.Page):
             alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
         ),
         height=42,
-        bgcolor="#0D0D0D",
+        bgcolor=ft.Colors.with_opacity(0.35, "#0D0D0D"),
         padding=0,
         offset=ft.Offset(0, -1.2),
         animate_offset=ft.Animation(450, ft.AnimationCurve.EASE_OUT),
@@ -304,6 +310,12 @@ def main(page: ft.Page):
     root = ft.Container(
         content=ft.Stack(
             controls=[
+                # TEST: en arka plan gorseli.
+                ft.Image(
+                    src="background.png",
+                    fit=ft.ImageFit.COVER,
+                    left=0, top=0, right=0, bottom=0,
+                ),
                 ft.Column(
                     controls=[
                         draggable_area,

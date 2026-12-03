@@ -1,10 +1,21 @@
 """General sekmesi."""
 import flet as ft
 
+from state import MACRO_TOGGLE_NAME
 from ui import theme
 
 
 def build(page, state, ctx):
+    def on_toggle_capture_done(owner, combo):
+        label = combo.upper() if combo else (state.macro_toggle_hotkey or "").upper()
+        toggle_hotkey_text.value = label
+        theme.safe_update(toggle_hotkey_text)
+
+    def start_toggle_capture(e):
+        if ctx.begin_capture(MACRO_TOGGLE_NAME, on_toggle_capture_done):
+            toggle_hotkey_text.value = "Press a key..."
+            theme.safe_update(toggle_hotkey_text)
+
     def on_sens_changed(e):
         # Edit kutusuna HER yazista hesaplayici calisir.
         state.set_sensitivity(sens_field.value)
@@ -56,6 +67,10 @@ def build(page, state, ctx):
         on_change=on_sens_changed,
     )
 
+    toggle_hotkey_box, toggle_hotkey_text = theme.hotkey_box(
+        state.macro_toggle_hotkey, start_toggle_capture, width=150
+    )
+
     roblox_cb = ft.Checkbox(
         label="Roblox Check",
         value=state.roblox_check,
@@ -83,6 +98,13 @@ def build(page, state, ctx):
                     ],
                     spacing=10,
                 ),
+                ft.Row(
+                    controls=[
+                        ft.Text("Macro Toggle Buton :", size=14, color=theme.MUTED),
+                        toggle_hotkey_box,
+                    ],
+                    spacing=10,
+                ),
                 roblox_cb,
                 ft.Row(
                     controls=[
@@ -100,11 +122,15 @@ def build(page, state, ctx):
 
     def sync():
         sens_field.value = str(state.roblox_sensitivity)
+        toggle_hotkey_text.value = (state.macro_toggle_hotkey or "").upper()
         roblox_cb.value = state.roblox_check
         overlay_cb.value = state.overlay_enabled
         overlay_btn.visible = state.overlay_enabled
         overlay_btn_text.value = "LOCKED" if state.overlay_locked else "FREE"
-        for c in (sens_field, roblox_cb, overlay_cb, overlay_btn, overlay_btn_text):
+        for c in (
+            sens_field, toggle_hotkey_text, roblox_cb,
+            overlay_cb, overlay_btn, overlay_btn_text,
+        ):
             theme.safe_update(c)
 
     state.subscribe(sync)

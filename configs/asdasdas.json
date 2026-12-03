@@ -1,0 +1,104 @@
+{
+  "macros": [
+    {
+      "enabled": true,
+      "hotkey": "c",
+      "auto_activate": false,
+      "_wait_times": {
+        "wait12": 1000,
+        "wait13": 10,
+        "wait20": 10,
+        "wait21": 10
+      },
+      "name": "Backdash + 1"
+    },
+    {
+      "enabled": false,
+      "hotkey": "x",
+      "auto_activate": false,
+      "_wait_times": {
+        "wait14": 10,
+        "wait15": 10,
+        "wait22": 10,
+        "wait23": 10
+      },
+      "name": "Backdash + 2"
+    },
+    {
+      "enabled": false,
+      "hotkey": "c",
+      "auto_activate": false,
+      "_wait_times": {
+        "wait16": 10,
+        "wait17": 10,
+        "wait24": 10,
+        "wait25": 3
+      },
+      "name": "Backdash + 3"
+    },
+    {
+      "enabled": false,
+      "hotkey": "v",
+      "auto_activate": false,
+      "_wait_times": {
+        "wait18": 10,
+        "wait19": 10,
+        "wait26": 10,
+        "wait27": 5
+      },
+      "name": "Backdash + 4"
+    },
+    {
+      "enabled": true,
+      "hotkey": "r",
+      "style": "Dash Style 3",
+      "_wait_times": {
+        "Dash Style 1": {
+          "wait4": 200,
+          "wait5": 200,
+          "wait11": 170
+        },
+        "Dash Style 2": {
+          "wait4": 200,
+          "wait5": 200,
+          "wait11": 170
+        },
+        "Dash Style 3": {
+          "wait4": 200,
+          "wait5": 200,
+          "wait11": 155
+        }
+      },
+      "name": "Lethal"
+    },
+    {
+      "enabled": true,
+      "hotkey": "e",
+      "style": "Dash Style 1",
+      "_wait_times": {
+        "Dash Style 1": {
+          "wait1": 90,
+          "wait2": 3,
+          "wait3": 0
+        },
+        "Dash Style 2": {
+          "wait7": 90,
+          "wait8": 60,
+          "wait9": 68
+        },
+        "Dash Style 3": {
+          "wait10": 120
+        }
+      },
+      "name": "Twist"
+    }
+  ],
+  "overlay_enabled": true,
+  "overlay_locked": false,
+  "roblox_check": false,
+  "roblox_sensitivity": "0.4",
+  "hud_pos": {
+    "x": 0,
+    "y": 450
+  }
+}

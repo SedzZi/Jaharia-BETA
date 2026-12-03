@@ -42,6 +42,8 @@ BACKDASH_DEFAULT_HOTKEYS = {
 
 LETHAL_NAME = "Lethal"
 TWIST_NAME = "Twist"
+MACRO_TOGGLE_NAME = "Macro Toggle"
+MACRO_TOGGLE_DEFAULT_HOTKEY = "f4"
 
 
 def _default_wait(key, fallback=10):
@@ -92,6 +94,9 @@ class AppState:
         self.overlay_enabled = False
         self.overlay_locked = True
         self.hud_pos = None
+        self.macros_on = True
+        self.macro_toggle_hotkey = MACRO_TOGGLE_DEFAULT_HOTKEY
+        self.macro_toggle_ts = 0.0
 
         self.lethal = {
             "enabled": False,
@@ -186,6 +191,8 @@ class AppState:
             "roblox_check": bool(self.roblox_check),
             "roblox_sensitivity": str(self.roblox_sensitivity),
             "hud_pos": copy.deepcopy(self.hud_pos),
+            "macros_on": bool(self.macros_on),
+            "macro_toggle_hotkey": str(self.macro_toggle_hotkey),
         }
 
     def from_dict(self, cfg):
@@ -199,6 +206,12 @@ class AppState:
         sens = cfg.get("roblox_sensitivity", "0.4")
         self.roblox_sensitivity = str(sens)
         self.hud_pos = copy.deepcopy(cfg.get("hud_pos"))
+        self.macros_on = bool(cfg.get("macros_on", True))
+        self.macro_toggle_hotkey = str(
+            cfg.get("macro_toggle_hotkey") or MACRO_TOGGLE_DEFAULT_HOTKEY
+        )
+        # Gosterim suresi yalnizca canli oturumda anlamli; config'ten tasinmaz.
+        self.macro_toggle_ts = 0.0
 
         by_name = {}
         for m in cfg.get("macros", []) or []:

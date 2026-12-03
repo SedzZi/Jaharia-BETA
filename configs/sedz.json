@@ -1,14 +1,14 @@
 {
   "macros": [
     {
-      "enabled": true,
+      "enabled": false,
       "hotkey": "c",
       "auto_activate": false,
       "_wait_times": {
         "wait12": 1000,
         "wait13": 10,
         "wait20": 10,
-        "wait21": 10
+        "wait21": 0
       },
       "name": "Backdash + 1"
     },
@@ -25,14 +25,14 @@
       "name": "Backdash + 2"
     },
     {
-      "enabled": false,
+      "enabled": true,
       "hotkey": "c",
       "auto_activate": false,
       "_wait_times": {
         "wait16": 10,
         "wait17": 10,
         "wait24": 10,
-        "wait25": 3
+        "wait25": 0
       },
       "name": "Backdash + 3"
     },
@@ -100,5 +100,7 @@
   "hud_pos": {
     "x": 0,
     "y": 450
-  }
+  },
+  "macros_on": true,
+  "macro_toggle_hotkey": "f4"
 }

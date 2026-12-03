@@ -7,12 +7,18 @@ from ui import theme
 
 def build(page, state, ctx):
     def snack(msg):
+        bar = ft.SnackBar(ft.Text(msg))
         try:
-            page.show_snack_bar(ft.SnackBar(ft.Text(msg)))
-        except Exception:
-            page.snack_bar = ft.SnackBar(ft.Text(msg))
-            page.snack_bar.open = True
-            page.update()
+            if hasattr(page, "show_snack_bar"):
+                page.show_snack_bar(bar)
+            elif hasattr(page, "open"):
+                page.open(bar)
+            else:
+                page.overlay.append(bar)
+                bar.open = True
+                page.update()
+        except Exception as exc:
+            print(f"[config] snack gosterilemedi: {exc}")
 
     def open_dialog(d):
         if hasattr(page, "open"):

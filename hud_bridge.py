@@ -44,6 +44,9 @@ def write_state(state):
             "locked": bool(state.overlay_locked),
             "roblox_check": bool(state.roblox_check),
             "macros": state.to_hud_macros(),
+            "macros_on": bool(state.macros_on),
+            "macro_toggle_hotkey": str(state.macro_toggle_hotkey),
+            "macro_toggle_ts": float(state.macro_toggle_ts or 0.0),
             "pos": pos,
         }
         with open(STATE_PATH, "w", encoding="utf-8") as f:

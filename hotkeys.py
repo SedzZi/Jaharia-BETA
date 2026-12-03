@@ -3,9 +3,12 @@
 Tek bir keyboard.hook dinleyicisi kurulur; hangi makronun calacagi AppState'ten
 okunur. Boylece sekmeler kurulmasa da dinleyiciler acilistan itibaren aktiftir.
 """
+import time
+
 import keyboard
 
 from engine import macros
+from state import MACRO_TOGGLE_NAME
 
 _MODIFIERS = (
     "ctrl", "alt", "shift",
@@ -120,7 +123,10 @@ class HotkeyManager:
             return
         try:
             if combo:
-                self.state.macro_settings(owner)["hotkey"] = combo
+                if owner == MACRO_TOGGLE_NAME:
+                    self.state.macro_toggle_hotkey = combo
+                else:
+                    self.state.macro_settings(owner)["hotkey"] = combo
             if done is not None:
                 done(owner, combo)
             self.refresh_hud()
@@ -150,6 +156,17 @@ class HotkeyManager:
         return is_roblox_active()
 
     def _trigger(self, name):
+        # Master toggle once bakilir; tetiklendiyse ayni basista makro calismaz.
+        try:
+            if self._trigger_macro_toggle(name):
+                return
+        except Exception as exc:
+            print(f"[hotkeys] macro toggle hatasi: {exc}")
+
+        # Master kapaliyken hicbir makro calismaz.
+        if not self.state.macros_on:
+            return
+
         # Her grup ayri denenir; biri hata verse de digerleri etkilenmez
         # (eski yapida her dinleyici kendi try/except'ine sahipti).
         for fn in (self._trigger_lethal, self._trigger_twist, self._trigger_backdash):
@@ -157,6 +174,17 @@ class HotkeyManager:
                 fn(name)
             except Exception as exc:
                 print(f"[hotkeys] {fn.__name__} hatasi: {exc}")
+
+    def _trigger_macro_toggle(self, name):
+        hotkey = self.state.macro_toggle_hotkey or "f4"
+        if not self._matches(hotkey, name):
+            return False
+        self.state.macros_on = not self.state.macros_on
+        self.state.macro_toggle_ts = time.time()
+        self.state.notify()
+        self.refresh_hud()
+        print(f"[hotkeys] makrolar {'ACIK' if self.state.macros_on else 'KAPALI'}")
+        return True
 
     def _trigger_lethal(self, name):
         st = self.state.lethal
