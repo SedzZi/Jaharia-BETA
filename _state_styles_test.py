@@ -67,6 +67,16 @@ s.from_dict({"macros": [{"name": "Backdash + 2", "style": "Bogus"}]})
 check("Gecersiz stil Style 1'e duser",
       s.backdash["Backdash + 2"]["style"] == "Style 1")
 
+s = AppState()
+s.super_jump.update(enabled=True, hotkey="c")
+s.backdash["Backdash + 3"].update(enabled=True, hotkey="c")
+conf = s.hotkey_conflicts()
+check("Ayni hotkey'li aktif makrolar tespit edildi",
+      conf.get("c") == ["Super Jump", "Backdash + 3"], str(conf))
+s.backdash["Backdash + 3"]["enabled"] = False
+check("Kapali makro cakisma sayilmaz", s.hotkey_conflicts() == {},
+      str(s.hotkey_conflicts()))
+
 print("\n" + "=" * 46)
 if FAILED:
     print(f"SONUC: {len(FAILED)} KONTROL BASARISIZ -> {FAILED}")

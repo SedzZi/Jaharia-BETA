@@ -23,9 +23,23 @@ _PREVIEW_STEPS = {
 
 
 def build(page, state, ctx):
+    def _warn_conflict():
+        snack = getattr(ctx, "snack", None)
+        if snack is None:
+            return
+        hk = (state.super_jump.get("hotkey") or "").lower()
+        owners = state.hotkey_conflicts().get(hk, [])
+        others = [o for o in owners if o != SUPER_JUMP_NAME]
+        if others and state.super_jump.get("enabled"):
+            snack(
+                f"Hotkey {hk.upper()} is also used by {', '.join(others)}. "
+                "Change one of them to avoid conflicts."
+            )
+
     def on_enable_changed(e):
         state.super_jump["enabled"] = bool(e.control.value)
         ctx.refresh_hud()
+        _warn_conflict()
 
     def on_style_changed(style):
         state.super_jump["style"] = style
@@ -39,6 +53,7 @@ def build(page, state, ctx):
         label = combo.upper() if combo else (st.get("hotkey") or "").upper()
         hotkey_text.value = label
         theme.safe_update(hotkey_text)
+        _warn_conflict()
 
     def start_capture(e):
         if ctx.begin_capture(SUPER_JUMP_NAME, on_capture_done):

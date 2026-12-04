@@ -272,6 +272,35 @@ wait_macro()
 check("Right Dash makrosu d tusu kullaniyor",
       [k[1] for k in keys if k[0] == "down"] == ["d", "space", "q"], str(keys))
 
+# Cakisma: Backdash + 3 de varsayilan C ile aktif edilirse Super Jump kazanmali.
+bd_btn = find(root, lambda c: getattr(c, "data", None) == "backdash"
+              and getattr(c, "on_click", None))
+bd_btn[0].on_click(SimpleNamespace(control=bd_btn[0]))
+attach(root, page)
+sub3 = [s for s in find(root, lambda c: str(getattr(c, "data", ""))
+                        == "Backdash + 3" and getattr(c, "on_click", None))]
+check("Backdash + 3 alt-sekmesi bulundu", len(sub3) == 1)
+sub3[0].on_click(None)
+attach(root, page)
+bd_cb = [c for c in walk(root) if isinstance(c, ft.Checkbox)
+         and c.label == "ON MACRO"][0]
+bd_cb.value = True
+bd_cb.on_change(SimpleNamespace(control=bd_cb))
+check("Cakisma uyarisi verildi",
+      any("also used by Super Jump" in str(s) for s in page.snacks),
+      str(page.snacks))
+
+super_btn = find(root, lambda c: getattr(c, "data", None) == "super_jump"
+                 and getattr(c, "on_click", None))
+super_btn[0].on_click(SimpleNamespace(control=super_btn[0]))
+attach(root, page)
+sleeps.clear(); keys.clear()
+press("c")
+wait_macro()
+downs = [k[1] for k in keys if k[0] == "down"]
+check("Cakismada Super Jump kazanir (Backdash + 3 degil)",
+      downs[:3] == ["d", "space", "q"] and "3" not in downs, str(downs))
+
 # Hotkey capture
 box = hotkey_box()
 box.on_click(None)
@@ -287,10 +316,12 @@ check("HUD'da Super Jump kaydi var", ent is not None, str(ent))
 check("HUD hotkey K", ent and ent.get("hotkey") == "k", str(ent))
 check("HUD enabled true", ent and ent.get("enabled") is True, str(ent))
 
-sleeps.clear()
+sleeps.clear(); keys.clear()
 press("c")
 wait_macro()
-check("Eski hotkey (C) artik tetiklemiyor", sleeps == [], str(sleeps))
+old_downs = [k[1] for k in keys if k[0] == "down"]
+check("Eski hotkey (C) artik Super Jump'i tetiklemiyor",
+      "d" not in old_downs and "a" not in old_downs, str(old_downs))
 sleeps.clear(); keys.clear()
 press("k")
 wait_macro()

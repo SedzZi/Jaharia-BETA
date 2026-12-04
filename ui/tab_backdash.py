@@ -16,9 +16,24 @@ def build(page, state, ctx):
     def _current(name=None):
         return state.backdash[name or active["name"]]
 
+    def _warn_conflict(owner):
+        snack = getattr(ctx, "snack", None)
+        if snack is None:
+            return
+        st = state.macro_settings(owner)
+        hk = (st.get("hotkey") or "").lower()
+        others = [o for o in state.hotkey_conflicts().get(hk, [])
+                  if o != owner]
+        if others and st.get("enabled"):
+            snack(
+                f"Hotkey {hk.upper()} is also used by {', '.join(others)}. "
+                "Change one of them to avoid conflicts."
+            )
+
     def on_enable_changed(e):
         _current()["enabled"] = bool(e.control.value)
         ctx.refresh_hud()
+        _warn_conflict(active["name"])
 
     def on_capture_done(owner, combo):
         st = state.backdash.get(owner)
@@ -28,6 +43,7 @@ def build(page, state, ctx):
         if owner == active["name"]:
             hotkey_text.value = label
             theme.safe_update(hotkey_text)
+        _warn_conflict(owner)
 
     def start_capture(e):
         name = active["name"]

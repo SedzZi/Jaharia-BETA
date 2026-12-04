@@ -182,6 +182,19 @@ class AppState:
     def owner_names():
         return (LETHAL_NAME, TWIST_NAME, SUPER_JUMP_NAME) + BACKDASH_SUBS
 
+    def hotkey_conflicts(self):
+        """Ayni hotkey'i kullanan, AKTIF makro gruplarini dondurur."""
+        seen = {}
+        for owner in self.owner_names():
+            st = self.macro_settings(owner)
+            if not st.get("enabled"):
+                continue
+            hk = (st.get("hotkey") or "").strip().lower()
+            if not hk:
+                continue
+            seen.setdefault(hk, []).append(owner)
+        return {hk: owners for hk, owners in seen.items() if len(owners) > 1}
+
     # ---------------------------------------------------------------- config
     def to_dict(self):
         macros = []

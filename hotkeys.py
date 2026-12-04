@@ -8,7 +8,13 @@ import time
 import keyboard
 
 from engine import macros
-from state import MACRO_TOGGLE_NAME
+from state import (
+    BACKDASH_SUBS,
+    LETHAL_NAME,
+    MACRO_TOGGLE_NAME,
+    SUPER_JUMP_NAME,
+    TWIST_NAME,
+)
 
 _MODIFIERS = (
     "ctrl", "alt", "shift",
@@ -172,6 +178,23 @@ class HotkeyManager:
         if not self.state.macros_on:
             return
 
+        owners = self._matching_owners(name)
+        if len(owners) > 1:
+            print(f"[hotkeys] '{name}' birden fazla makroda: "
+                  f"{', '.join(owners)}")
+            # Ayni tusu paylasan makrolardan yalnizca birini calistir.
+            # Oncelik: Lethal > Twist > Super Jump > Backdash.
+            winner = owners[0]
+            if winner == LETHAL_NAME:
+                self._trigger_lethal(name)
+            elif winner == TWIST_NAME:
+                self._trigger_twist(name)
+            elif winner == SUPER_JUMP_NAME:
+                self._trigger_super_jump(name)
+            elif winner in BACKDASH_SUBS:
+                self._trigger_backdash(name)
+            return
+
         # Her grup ayri denenir; biri hata verse de digerleri etkilenmez
         # (eski yapida her dinleyici kendi try/except'ine sahipti).
         for fn in (
@@ -184,6 +207,16 @@ class HotkeyManager:
                 fn(name)
             except Exception as exc:
                 print(f"[hotkeys] {fn.__name__} hatasi: {exc}")
+
+    def _matching_owners(self, name):
+        owners = []
+        for owner in self.state.owner_names():
+            st = self.state.macro_settings(owner)
+            if not st.get("enabled"):
+                continue
+            if self._matches(st.get("hotkey") or "", name):
+                owners.append(owner)
+        return owners
 
     def _trigger_macro_toggle(self, name):
         hotkey = self.state.macro_toggle_hotkey or "f4"

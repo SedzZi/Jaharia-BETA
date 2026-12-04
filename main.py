@@ -106,6 +106,7 @@ def main(page: ft.Page):
         begin_capture=hotkeys.begin_capture,
         cancel_capture=hotkeys.cancel_capture,
         safe_update=theme.safe_update,
+        snack=snack,
     )
 
     built = {}
