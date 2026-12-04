@@ -352,15 +352,10 @@ check("Master kapaliyken Super Jump calismaz", sleeps == [], str(sleeps))
 listener(SimpleNamespace(event_type="down", name="f4"))
 listener(SimpleNamespace(event_type="up", name="f4"))
 
-# Exit butonu
-destroyed = []
-page.window.destroy = lambda: destroyed.append(True)
-hud_bridge.stop_process = lambda: None
+# Exit butonu kaldirildi
 exit_btn = find(root, lambda c: getattr(c, "data", None) == "exit"
                 and getattr(c, "on_click", None))
-check("Exit butonu bulundu", len(exit_btn) == 1)
-exit_btn[0].on_click(None)
-check("Exit uygulamayi sonlandiriyor", destroyed == [True], str(destroyed))
+check("Exit butonu yok", exit_btn == [], str(exit_btn))
 
 # Cleanup
 if os.path.exists(HUD_BAK):

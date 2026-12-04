@@ -216,50 +216,15 @@ def main(page: ft.Page):
 
     tab_buttons_container = ft.Column(controls=tab_buttons, spacing=4)
 
-    def exit_app(e):
-        try:
-            release_all()
-        except Exception:
-            pass
-        try:
-            hud_bridge.stop_process()
-        except Exception as exc:
-            print(f"[main] HUD durdurulamadi: {exc}")
-        try:
-            page.window.destroy()
-            page.update()
-        except Exception as exc:
-            print(f"[main] uygulama kapatilamadi: {exc}")
-
-    exit_btn = ft.Container(
-        data="exit",
-        content=ft.Text("Exit", size=14, color="#CFCFCF"),
-        padding=ft.padding.only(left=12, top=10, bottom=10),
-        border_radius=6,
-        ink=True,
-        on_click=exit_app,
-    )
-    exit_btn.on_hover = lambda e: (
-        setattr(e.control, "bgcolor", "#3A1F1F" if e.data == "true" else None),
-        setattr(e.control.content, "color",
-                "#FF8A80" if e.data == "true" else "#CFCFCF"),
-        e.control.update(),
-    )
-
     sidebar = ft.Container(
         content=ft.Column(
             controls=[
                 ft.Container(height=10),
                 tab_buttons_container,
-                ft.Container(expand=True),
-                exit_btn,
-                ft.Container(height=12),
             ],
             spacing=0,
-            expand=True,
         ),
         width=170,
-        height=page.window.height - 43,
         expand=False,
         bgcolor=ft.Colors.with_opacity(0.55, "#0D0D0D"),
         padding=ft.padding.only(left=8, right=8),
