@@ -80,6 +80,11 @@ try:
     check("Backdash + 1 eksik wait13 varsayilan 10", bd1["wait_times"]["wait13"] == 10)
     check("Backdash + 1 eksik wait20/21 varsayilan 10",
           bd1["wait_times"]["wait20"] == 10 and bd1["wait_times"]["wait21"] == 10)
+    check("Eski config: Backdash + 1 stili Style 1", bd1["style"] == "Style 1")
+
+    check("Eski config: Super Jump varsayilanlari",
+          state.super_jump == {"enabled": False, "hotkey": "c", "style": "Left Dash"},
+          str(state.super_jump))
 
     bd3 = state.backdash["Backdash + 3"]
     check("Config'te olmayan Backdash + 3 varsayilan",
@@ -110,6 +115,11 @@ try:
           by_name["Backdash + 1"]["_wait_times"]["wait12"] == 111
           and by_name["Lethal"]["_wait_times"]["Dash Style 3"]["wait11"] == 77
           and by_name["Twist"]["_wait_times"]["Dash Style 2"]["wait7"] == 55)
+    check("to_dict() Backdash stilini koruyor",
+          by_name["Backdash + 1"]["style"] == "Style 1")
+    check("to_dict() Super Jump varsayilanini ekliyor",
+          by_name.get("Super Jump", {}).get("style") == "Left Dash",
+          str(by_name.get("Super Jump")))
 finally:
     hud_bridge.STATE_PATH = old_state_path
     hud_bridge.start_process = old_start
