@@ -40,8 +40,15 @@ BACKDASH_DEFAULT_HOTKEYS = {
     "Backdash + 3": "c", "Backdash + 4": "v",
 }
 
+BACKDASH_STYLE_OPTIONS = ("Style 1", "Low Ping")
+BACKDASH_DEFAULT_STYLE = "Style 1"
+
 LETHAL_NAME = "Lethal"
 TWIST_NAME = "Twist"
+SUPER_JUMP_NAME = "Super Jump"
+SUPER_JUMP_STYLES = ("Left Dash", "Right Dash")
+SUPER_JUMP_DEFAULT_STYLE = "Left Dash"
+SUPER_JUMP_DEFAULT_HOTKEY = "c"
 MACRO_TOGGLE_NAME = "Macro Toggle"
 MACRO_TOGGLE_DEFAULT_HOTKEY = "f4"
 
@@ -115,9 +122,15 @@ class AppState:
                 "enabled": False,
                 "hotkey": BACKDASH_DEFAULT_HOTKEYS[name],
                 "auto_activate": True,
+                "style": BACKDASH_DEFAULT_STYLE,
                 "wait_times": _default_backdash_waits(name),
             }
             for name in BACKDASH_SUBS
+        }
+        self.super_jump = {
+            "enabled": False,
+            "hotkey": SUPER_JUMP_DEFAULT_HOTKEY,
+            "style": SUPER_JUMP_DEFAULT_STYLE,
         }
 
     # ------------------------------------------------------------- gozlemciler
@@ -150,6 +163,8 @@ class AppState:
             return self.lethal
         if owner == TWIST_NAME:
             return self.twist
+        if owner == SUPER_JUMP_NAME:
+            return self.super_jump
         return self.backdash[owner]
 
     def to_hud_macros(self):
@@ -165,7 +180,7 @@ class AppState:
 
     @staticmethod
     def owner_names():
-        return (LETHAL_NAME, TWIST_NAME) + BACKDASH_SUBS
+        return (LETHAL_NAME, TWIST_NAME, SUPER_JUMP_NAME) + BACKDASH_SUBS
 
     # ---------------------------------------------------------------- config
     def to_dict(self):
@@ -178,9 +193,13 @@ class AppState:
             }
             if name in BACKDASH_SUBS:
                 item["auto_activate"] = bool(settings.get("auto_activate", True))
+                item["style"] = settings.get("style", BACKDASH_DEFAULT_STYLE)
+            elif name == SUPER_JUMP_NAME:
+                item["style"] = settings.get("style", SUPER_JUMP_DEFAULT_STYLE)
             else:
                 item["style"] = settings.get("style", "Dash Style 1")
-            item["_wait_times"] = copy.deepcopy(settings.get("wait_times", {}))
+            if name != SUPER_JUMP_NAME:
+                item["_wait_times"] = copy.deepcopy(settings.get("wait_times", {}))
             item["name"] = name
             macros.append(item)
 
@@ -252,6 +271,9 @@ class AppState:
             target["enabled"] = bool(entry.get("enabled", False))
             target["hotkey"] = str(entry.get("hotkey") or target["hotkey"])
             target["auto_activate"] = bool(entry.get("auto_activate", True))
+            style = entry.get("style")
+            if style in BACKDASH_STYLE_OPTIONS:
+                target["style"] = style
             waits = entry.get("_wait_times")
             merged = copy.deepcopy(target["wait_times"])
             if isinstance(waits, dict):
@@ -260,5 +282,16 @@ class AppState:
             for k in auto_keys + off_keys:
                 merged[k] = _as_wait(merged.get(k), _default_wait(k, 10))
             target["wait_times"] = merged
+
+        entry = by_name.get(SUPER_JUMP_NAME)
+        if entry:
+            target = self.super_jump
+            target["enabled"] = bool(entry.get("enabled", False))
+            target["hotkey"] = str(
+                entry.get("hotkey") or SUPER_JUMP_DEFAULT_HOTKEY
+            )
+            style = entry.get("style")
+            if style in SUPER_JUMP_STYLES:
+                target["style"] = style
 
         return self
