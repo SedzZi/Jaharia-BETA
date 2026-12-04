@@ -145,7 +145,7 @@ def wait_time_control(label, get_value, set_value):
     return column, field
 
 
-def style_dropdown(styles, current, on_select):
+def style_dropdown(styles, current, on_select, label_text="Dash Style:"):
     """(PopupMenuButton, label_text) dondurur."""
     label = ft.Text(current, size=14, color="#CFCFCF")
 
@@ -159,7 +159,7 @@ def style_dropdown(styles, current, on_select):
         content=ft.Container(
             content=ft.Row(
                 controls=[
-                    ft.Text("Dash Style:", size=14, color=MUTED),
+                    ft.Text(label_text, size=14, color=MUTED),
                     label,
                 ],
                 spacing=8,

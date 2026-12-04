@@ -1,7 +1,7 @@
 """Backdash Cancel sekmesi (4 alt-sekme)."""
 import flet as ft
 
-from state import BACKDASH_SUBS, BACKDASH_WAIT_KEYS
+from state import BACKDASH_STYLE_OPTIONS, BACKDASH_SUBS, BACKDASH_WAIT_KEYS
 from ui import theme
 
 _BACKDASH_NUMS = {
@@ -48,10 +48,6 @@ def build(page, state, ctx):
 
     def _build_settings():
         st = _current()
-        auto_keys, off_keys = BACKDASH_WAIT_KEYS[active["name"]]
-        waits = _wait_dict()
-        keys = auto_keys if st.get("auto_activate", True) else off_keys
-
         controls = [
             ft.Text(
                 "Macro Settings",
@@ -60,6 +56,23 @@ def build(page, state, ctx):
                 color="#BFBFBF",
             )
         ]
+        if st.get("style") == "Low Ping":
+            controls.append(ft.Text(
+                "Low Ping uses fixed hold timings.\n"
+                "Wait Time controls are not used for this style.",
+                size=13,
+                color=theme.DIM,
+            ))
+            return ft.Column(
+                controls=controls,
+                spacing=16,
+                horizontal_alignment=ft.CrossAxisAlignment.START,
+            )
+
+        auto_keys, off_keys = BACKDASH_WAIT_KEYS[active["name"]]
+        waits = _wait_dict()
+        keys = auto_keys if st.get("auto_activate", True) else off_keys
+
         for i, key in enumerate(keys, start=1):
             def get_value(k=key):
                 try:
@@ -82,6 +95,22 @@ def build(page, state, ctx):
     def _build_preview():
         st = _current()
         num = _BACKDASH_NUMS[active["name"]]
+        if st.get("style") == "Low Ping":
+            if st.get("auto_activate", True):
+                steps = [
+                    ("key", num),
+                    ("key", "S"),
+                    ("key", "Q"),
+                ]
+            else:
+                steps = [
+                    ("key", num),
+                    ("key", "Click"),
+                    ("key", "S"),
+                    ("key", "Q"),
+                    ("key", num),
+                ]
+            return theme.preview_column("Preview", steps)
         if st.get("auto_activate", True):
             steps = [
                 ("key", "S"),
@@ -106,6 +135,15 @@ def build(page, state, ctx):
         _current()["auto_activate"] = bool(val)
         auto_label.value = "On" if val else "Off"
         theme.safe_update(auto_label)
+        settings_area.content = _build_settings()
+        theme.safe_update(settings_area)
+        preview_area.content = _build_preview()
+        theme.safe_update(preview_area)
+
+    def _set_style(val):
+        _current()["style"] = val
+        style_label.value = val
+        theme.safe_update(style_label)
         settings_area.content = _build_settings()
         theme.safe_update(settings_area)
         preview_area.content = _build_preview()
@@ -154,6 +192,13 @@ def build(page, state, ctx):
         tooltip="",
     )
 
+    style_popup, style_label = theme.style_dropdown(
+        BACKDASH_STYLE_OPTIONS,
+        _current().get("style", "Style 1"),
+        _set_style,
+        label_text="Style:",
+    )
+
     settings_area = ft.Container(content=_build_settings())
     preview_area = ft.Container(
         content=_build_preview(),
@@ -165,9 +210,11 @@ def build(page, state, ctx):
         enable_cb.value = st.get("enabled", False)
         hotkey_text.value = (st.get("hotkey") or "s").upper()
         auto_label.value = "On" if st.get("auto_activate", True) else "Off"
+        style_label.value = st.get("style", "Style 1")
         settings_area.content = _build_settings()
         preview_area.content = _build_preview()
-        for c in (enable_cb, hotkey_text, auto_label, settings_area, preview_area):
+        for c in (enable_cb, hotkey_text, auto_label, style_label,
+                  settings_area, preview_area):
             theme.safe_update(c)
 
     def _select_sub(name):
@@ -234,7 +281,7 @@ def build(page, state, ctx):
                         ft.Column(
                             controls=[
                                 ft.Row(
-                                    controls=[hotkey_box, auto_popup],
+                                    controls=[hotkey_box, auto_popup, style_popup],
                                     spacing=10,
                                 ),
                                 ft.Container(height=4),

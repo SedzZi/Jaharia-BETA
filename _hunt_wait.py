@@ -308,9 +308,10 @@ wait_macro()
 check("Alt-sekme 1 hala 321 kullaniyor", sleeps[:1] == [321], str(sleeps))
 
 # ---------- 7) Auto Activate OFF -> styleoff makrosu + kendi wait'leri ----------
-auto_popup = [c for c in walk(root) if isinstance(c, ft.PopupMenuButton)]
-check("Auto Activate secici var", len(auto_popup) == 1)
-auto_popup[0].items[1].on_click(None)  # Off
+auto_popups = [c for c in walk(root) if isinstance(c, ft.PopupMenuButton)
+               and has_text(c, "Auto Activate:")]
+check("Auto Activate secici var", len(auto_popups) == 1)
+auto_popups[0].items[1].on_click(None)  # Off
 reattach()
 check("Auto Activate Off oldu", has_text(root, "Off"))
 
@@ -414,6 +415,57 @@ wait_macro()
 check("Kismi config sonrasi makro 999 ile calisti", sleeps[:1] == [999], str(sleeps))
 check("Apply/Capture boyunca hata snack'i yok",
       not any(str(s).startswith("Error") for s in page.snacks), str(page.snacks))
+
+# ---------- 9.5) Backdash stil secici: Style 1 / Low Ping ----------
+def popup_by_text(fragment):
+    matches = [c for c in walk(root) if isinstance(c, ft.PopupMenuButton)
+               and has_text(c, fragment)]
+    assert len(matches) == 1, f"{fragment} popup sayisi {len(matches)}"
+    return matches[0]
+
+
+style_popup = popup_by_text("Style:")
+check("Style secici var", len(style_popup.items) == 2,
+      str([i.content.value for i in style_popup.items]))
+check("Varsayilan stil Style 1", has_text(style_popup, "Style 1"))
+check("Style 1 wait alanlari gorunur", len(fields()) == 2, str(len(fields())))
+
+style_popup.items[1].on_click(None)  # Low Ping
+reattach()
+style_popup = popup_by_text("Style:")
+check("Low Ping secildi", has_text(style_popup, "Low Ping"))
+check("Low Ping wait alanlari gizli", fields() == [], str([f.value for f in fields()]))
+check("Low Ping preview S ve Q iceriyor",
+      has_text(root, "S") and has_text(root, "Q"))
+
+set_enabled(True)
+sleeps.clear(); keys.clear()
+press("c")
+wait_macro()
+check("Low Ping Auto=On adimlari: 1 -> s+q tut",
+      [k[1] for k in keys if k[0] == "down"] == ["1", "s", "q"], str(keys))
+check("Low Ping Auto=On sabit bekleme kullanmaz (wait alani okunmaz)",
+      999 not in sleeps, str(sleeps))
+
+popup_by_text("Auto Activate:").items[1].on_click(None)  # Off
+reattach()
+sleeps.clear(); keys.clear()
+press("c")
+wait_macro()
+check("Low Ping Auto=Off adimlari: 1 -> click -> s+q -> 1",
+      [k[1] for k in keys if k[0] in ("down", "mousedown")]
+      == ["1", "left", "s", "q", "1"], str(keys))
+check("Low Ping Auto=Off sabit 10 ms beklemeleri",
+      sleeps == [20, 10, 10, 20], str(sleeps))
+
+style_popup = popup_by_text("Style:")
+style_popup.items[0].on_click(None)  # Style 1
+reattach()
+check("Style 1'e geri donuldu", has_text(popup_by_text("Style:"), "Style 1"))
+popup_by_text("Auto Activate:").items[0].on_click(None)  # On
+reattach()
+check("Style 1 wait degerleri korundu (999)",
+      fields() and fields()[0].value == "999", str([f.value for f in fields()]))
 
 # ---------- 10) Acilmamis sekmeler sonradan sorunsuz kuruluyor mu ----------
 for tab_name, title in (("lethal", "Lethal"), ("twist", "Twist")):
