@@ -29,6 +29,11 @@ _TWIST_MAP = {
     "Dash Style 3": macros.twistdashstyle3,
 }
 
+_BACKDASH_STYLE_TABLES = {
+    "Style 1": (macros.BACKDASH_MACROS_ON, macros.BACKDASH_MACROS_OFF),
+    "Low Ping": (macros.BACKDASH_LOW_MACROS_ON, macros.BACKDASH_LOW_MACROS_OFF),
+}
+
 
 class HotkeyManager:
     def __init__(self, state, refresh_hud=None):
@@ -169,7 +174,12 @@ class HotkeyManager:
 
         # Her grup ayri denenir; biri hata verse de digerleri etkilenmez
         # (eski yapida her dinleyici kendi try/except'ine sahipti).
-        for fn in (self._trigger_lethal, self._trigger_twist, self._trigger_backdash):
+        for fn in (
+            self._trigger_lethal,
+            self._trigger_twist,
+            self._trigger_backdash,
+            self._trigger_super_jump,
+        ):
             try:
                 fn(name)
             except Exception as exc:
@@ -223,12 +233,26 @@ class HotkeyManager:
                 continue
             if not self._roblox_allows():
                 continue
-            waits = st.get("wait_times", {})
-            macros.WAIT_TIMES.update(
-                {k: v for k, v in waits.items()
-                 if isinstance(k, str) and k.startswith("wait")}
+            style = st.get("style", "Style 1")
+            on_table, off_table = _BACKDASH_STYLE_TABLES.get(
+                style, _BACKDASH_STYLE_TABLES["Style 1"]
             )
-            table = (macros.BACKDASH_MACROS_ON
-                     if st.get("auto_activate", True)
-                     else macros.BACKDASH_MACROS_OFF)
+            if style == "Style 1":
+                waits = st.get("wait_times", {})
+                macros.WAIT_TIMES.update(
+                    {k: v for k, v in waits.items()
+                     if isinstance(k, str) and k.startswith("wait")}
+                )
+            table = on_table if st.get("auto_activate", True) else off_table
             macros.run_macro(table[sub])
+
+    def _trigger_super_jump(self, name):
+        st = self.state.super_jump
+        style = st.get("style")
+        if not st.get("enabled") or style not in macros.SUPER_JUMP_MACROS:
+            return
+        if not self._matches(st.get("hotkey") or "c", name):
+            return
+        if not self._roblox_allows():
+            return
+        macros.run_macro(macros.SUPER_JUMP_MACROS[style])
