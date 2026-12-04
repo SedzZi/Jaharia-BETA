@@ -307,9 +307,12 @@ class HudOverlay:
         self.canvas.config(width=width, height=height)
         self._place(width, height, align_right)
 
-        # 3) Vurgu çubukları + metinler + HER SATIRIN KENDİ kutusu
-        #    (kutu: satırdaki öğelerin GERÇEK bbox'ı + başından/sonundan
-        #     eşit uzaklıkta pad)
+        # 3) Tek parca arka plan + vurgu cubuklari + metinler.
+        #    Satir basina ayri kutu yok; boylece kisa isimlerde sag kenar
+        #    basamakli gorunmez ve arka plan pencerenin tamamini kaplar.
+        self.canvas.create_rectangle(
+            0, 0, width, height, fill=BOX_FILL, width=0,
+        )
         y = 0
         for (row, w_name, w_sep, w_hk, content_w) in line_specs:
             name, hk = row["name"], row["hk"]
@@ -336,15 +339,6 @@ class HudOverlay:
             ids.append(self.canvas.create_text(tx, y + 9, text=hk,
                                     fill=row["hot_color"], font=self.font_hot, anchor="w"))
 
-            # satırın kendi kutusu (gerçek bbox + eşit pad, en arkaya iner)
-            x0 = min(self.canvas.bbox(i)[0] for i in ids)
-            x1 = max(self.canvas.bbox(i)[2] for i in ids)
-            y0 = min(self.canvas.bbox(i)[1] for i in ids)
-            y1 = max(self.canvas.bbox(i)[3] for i in ids)
-            rect = self.canvas.create_rectangle(
-                x0 - 5, y0 - 3, x1 + 5, y1 + 3, fill=BOX_FILL, width=0,
-            )
-            self.canvas.tag_lower(rect)
             y += 18
 
     def _should_align_right(self):
