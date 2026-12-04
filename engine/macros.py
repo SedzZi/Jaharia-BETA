@@ -44,6 +44,13 @@ WAIT_TIMES = {
     "wait25" : 10,
     "wait26" : 10,
     "wait27" : 10,
+
+
+    "wait28" : 10,
+    "wait29" : 10,
+    "wait30" : 10,
+    "wait31" : 10,
+    "wait32" : 10,
 }
 
 
@@ -136,6 +143,128 @@ BACKDASH_MACROS_OFF = {
     "Backdash + 2": backdash2styleoff,
     "Backdash + 3": backdash3styleoff,
     "Backdash + 4": backdash4styleoff,
+}
+
+
+# ---- Backdash Cancel: Low Ping makrolari ----
+# Sabit zamanlama; GUI wait degerleri kullanilmaz.
+
+def backdash1low():
+    with hold("1"):
+        pass
+    with hold("s"):
+        with hold("q"):
+            pass
+
+
+def backdash2low():
+    with hold("2"):
+        pass
+    with hold("s"):
+        with hold("q"):
+            pass
+
+
+def backdash3low():
+    with hold("3"):
+        pass
+    with hold("s"):
+        with hold("q"):
+            pass
+
+
+def backdash4low():
+    with hold("4"):
+        pass
+    with hold("s"):
+        with hold("q"):
+            pass
+
+
+def backdash1lowstyleoff():
+    press_key("1")
+    sleep_ms(10)
+    with hold("mouse_left"):
+        pass
+    with hold("s"):
+        with hold("q"):
+            pass
+    sleep_ms(10)
+    press_key("1")
+
+
+def backdash2lowstyleoff():
+    press_key("2")
+    sleep_ms(10)
+    with hold("mouse_left"):
+        pass
+    with hold("s"):
+        with hold("q"):
+            pass
+    sleep_ms(10)
+    press_key("2")
+
+
+def backdash3lowstyleoff():
+    press_key("3")
+    sleep_ms(10)
+    with hold("mouse_left"):
+        pass
+    with hold("s"):
+        with hold("q"):
+            pass
+    sleep_ms(10)
+    press_key("3")
+
+
+def backdash4lowstyleoff():
+    press_key("4")
+    sleep_ms(10)
+    with hold("mouse_left"):
+        pass
+    with hold("s"):
+        with hold("q"):
+            pass
+    sleep_ms(10)
+    press_key("4")
+
+
+BACKDASH_LOW_MACROS_ON = {
+    "Backdash + 1": backdash1low,
+    "Backdash + 2": backdash2low,
+    "Backdash + 3": backdash3low,
+    "Backdash + 4": backdash4low,
+}
+
+BACKDASH_LOW_MACROS_OFF = {
+    "Backdash + 1": backdash1lowstyleoff,
+    "Backdash + 2": backdash2lowstyleoff,
+    "Backdash + 3": backdash3lowstyleoff,
+    "Backdash + 4": backdash4lowstyleoff,
+}
+
+
+# ---- Super Jump ----
+
+def superjumpleft():
+    with hold("a"):
+        sleep_ms(5)
+        with hold("space"):
+            press_key("q")
+            sleep_ms(10)
+
+
+def superjumpright():
+    with hold("d"):
+        sleep_ms(5)
+        with hold("space"):
+            press_key("q")
+            sleep_ms(10)
+
+
+SUPER_JUMP_MACROS = {
+    "Left Dash": superjumpleft,
+    "Right Dash": superjumpright,
 }
 
 
