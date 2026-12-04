@@ -11,7 +11,14 @@ from engine.input import release_all, winmm
 from hotkeys import HotkeyManager
 from state import AppState
 from ui import theme
-from ui import tab_backdash, tab_config, tab_general, tab_lethal, tab_twist
+from ui import (
+    tab_backdash,
+    tab_config,
+    tab_general,
+    tab_lethal,
+    tab_super_jump,
+    tab_twist,
+)
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 
@@ -20,6 +27,7 @@ _TABS = {
     "config": tab_config.build,
     "lethal": tab_lethal.build,
     "twist": tab_twist.build,
+    "super_jump": tab_super_jump.build,
     "backdash": tab_backdash.build,
 }
 
@@ -201,6 +209,7 @@ def main(page: ft.Page):
         make_tab_button("config", "Config"),
         make_tab_button("lethal", "Lethal"),
         make_tab_button("twist", "Twist"),
+        make_tab_button("super_jump", "Super Jump"),
         make_tab_button("backdash", "Backdash Cancel"),
     ]
 

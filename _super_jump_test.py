@@ -1,0 +1,318 @@
+"""Super Jump sekmesi: stil, hotkey, capture ve HUD entegrasyonu testi.
+
+Gercek tusa/mouse'a DOKUNMAZ; motor ve clipboard katmanlari stub'lanir.
+"""
+import io
+import json
+import os
+import shutil
+import sys
+import time
+from types import SimpleNamespace
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+os.chdir(ROOT)
+sys.path.insert(0, ROOT)
+
+import flet as ft
+
+HUD = os.path.join(ROOT, "hud_state.json")
+HUD_BAK = HUD + ".sjbak"
+if os.path.exists(HUD):
+    shutil.copy2(HUD, HUD_BAK)
+
+import main as app_main
+import engine.input as engine_input
+import engine.macros as engine_macros
+import hotkeys as hotkeys_mod
+
+
+class StubKeyboard:
+    def __init__(self):
+        self.hook_handlers = []
+
+    def hook(self, cb, *a, **k):
+        self.hook_handlers.append(cb)
+
+    def is_pressed(self, key):
+        return False
+
+    def on_press(self, cb, *a, **k):
+        self.hook_handlers.append(cb)
+
+    def on_release(self, cb, *a, **k):
+        pass
+
+    def add_hotkey(self, *a, **k):
+        pass
+
+    def unhook_all(self, *a, **k):
+        pass
+
+
+kb = StubKeyboard()
+hotkeys_mod.keyboard = kb
+
+sleeps, keys = [], []
+
+
+def rec_sleep(ms):
+    sleeps.append(ms)
+
+
+def rec_key_down(name):
+    keys.append(("down", name))
+
+
+def rec_key_up(name):
+    keys.append(("up", name))
+
+
+def rec_mouse_down():
+    keys.append(("mousedown", "left"))
+
+
+def rec_mouse_up():
+    keys.append(("mouseup", "left"))
+
+
+engine_input.sleep_ms = rec_sleep
+engine_macros.sleep_ms = rec_sleep
+engine_input.key_down, engine_input.key_up = rec_key_down, rec_key_up
+engine_input.mouse_down, engine_input.mouse_up = rec_mouse_down, rec_mouse_up
+engine_input._send = lambda *a: None
+engine_input.mouse_move = lambda *a, **k: None
+engine_macros.mouse_move = lambda *a, **k: None
+engine_macros.release_all = lambda: None
+M = engine_macros
+
+
+class FakePage:
+    def __init__(self):
+        self.title = ""
+        self.bgcolor = None
+        self.padding = None
+        self.margin = None
+        self.window = SimpleNamespace()
+        self.overlay = []
+        self.roots = []
+        self.opened = []
+        self.snacks = []
+
+    def add(self, *controls):
+        for c in controls:
+            attach(c, self)
+            self.roots.append(c)
+
+    def update(self, *a, **k):
+        pass
+
+    def open(self, d):
+        d.page = self
+        self.opened.append(d)
+
+    def close(self, d=None):
+        pass
+
+    def show_snack_bar(self, s):
+        self.snacks.append(getattr(getattr(s, "content", None), "value", str(s)))
+
+
+def kids(node):
+    if node is None:
+        return []
+    out = []
+    try:
+        items = list(vars(node).items())
+    except TypeError:
+        return out
+    for k, v in items:
+        if k == "page":
+            continue
+        if isinstance(v, ft.Control):
+            out.append(v)
+        elif isinstance(v, list):
+            out.extend(x for x in v if isinstance(x, ft.Control))
+    return out
+
+
+def attach(node, page):
+    if not isinstance(node, ft.Control):
+        return
+    try:
+        node.page = page
+    except Exception:
+        pass
+    for k in kids(node):
+        attach(k, page)
+
+
+def walk(node, seen=None):
+    if seen is None:
+        seen = set()
+    if id(node) in seen or not isinstance(node, ft.Control):
+        return
+    seen.add(id(node))
+    yield node
+    for k in kids(node):
+        yield from walk(k, seen)
+
+
+def texts(node):
+    return [c.value for c in walk(node) if isinstance(c, ft.Text)]
+
+
+def find(root, pred):
+    return [c for c in walk(root) if pred(c)]
+
+
+def has_text(node, *wanted):
+    return any(t in wanted for t in texts(node))
+
+
+def wait_macro(timeout=5.0):
+    end = time.time() + timeout
+    while time.time() < end:
+        if not M._macro_lock.locked():
+            time.sleep(0.05)
+            return True
+        time.sleep(0.01)
+    return False
+
+
+def hud_entry(name):
+    try:
+        with io.open(HUD, encoding="utf-8") as f:
+            data = json.load(f)
+        for m in data.get("macros", []):
+            if m.get("name") == name:
+                return m
+    except Exception as exc:
+        return {"error": str(exc)}
+    return None
+
+
+FAILED = []
+
+
+def check(label, cond, extra=""):
+    print(("  OK  " if cond else "  FAIL") + f" | {label}" + (f"  -> {extra}" if extra else ""))
+    if not cond:
+        FAILED.append(label)
+
+
+page = FakePage()
+app_main.main(page)
+root = page.roots[0]
+print("\n=== Super Jump testi ===")
+
+tab_btn = find(root, lambda c: getattr(c, "data", None) == "super_jump"
+               and getattr(c, "on_click", None))
+check("Super Jump sekme butonu var", len(tab_btn) == 1)
+tab_btn[0].on_click(SimpleNamespace(control=tab_btn[0]))
+attach(root, page)
+
+check("Super Jump basligi var", has_text(root, "Super Jump"))
+check("ON MACRO var", any(isinstance(c, ft.Checkbox) and c.label == "ON MACRO"
+                         for c in walk(root)))
+check("Varsayilan hotkey C", has_text(root, "C"))
+check("Left Dash ve Right Dash stilleri var",
+      has_text(root, "Left Dash") and has_text(root, "Right Dash"))
+
+listener = kb.hook_handlers[-1]
+
+
+def press(name):
+    listener(SimpleNamespace(event_type="down", name=name))
+    listener(SimpleNamespace(event_type="up", name=name))
+
+
+def cbs():
+    return [c for c in walk(root) if isinstance(c, ft.Checkbox)
+            and c.label == "ON MACRO"]
+
+
+def enable(val):
+    cb = cbs()[0]
+    cb.value = val
+    cb.on_change(SimpleNamespace(control=cb))
+
+
+def style_popup():
+    matches = [c for c in walk(root) if isinstance(c, ft.PopupMenuButton)
+               and has_text(c, "Dash Style:")]
+    assert len(matches) == 1, f"style popup {len(matches)}"
+    return matches[0]
+
+
+def hotkey_box():
+    boxes = [c for c in walk(root) if isinstance(c, ft.Container)
+             and getattr(c, "on_click", None) is not None
+             and has_text(c, "Hotkey:")]
+    assert len(boxes) == 1, f"hotkey box {len(boxes)}"
+    return boxes[0]
+
+
+enable(True)
+check("ON MACRO isaretlendi", cbs()[0].value is True)
+
+sleeps.clear(); keys.clear()
+press("c")
+wait_macro()
+check("Left Dash makrosu: a -> 5ms -> space -> q -> 10ms",
+      [k[1] for k in keys if k[0] == "down"] == ["a", "space", "q"], str(keys))
+check("Left Dash zamanlamalari 5/20/10", sleeps == [5, 20, 10], str(sleeps))
+
+style_popup().items[1].on_click(None)  # Right Dash
+attach(root, page)
+check("Right Dash secildi", has_text(style_popup(), "Right Dash"))
+sleeps.clear(); keys.clear()
+press("c")
+wait_macro()
+check("Right Dash makrosu d tusu kullaniyor",
+      [k[1] for k in keys if k[0] == "down"] == ["d", "space", "q"], str(keys))
+
+# Hotkey capture
+box = hotkey_box()
+box.on_click(None)
+check("Capture modu acildi", box.content.controls[1].value == "Press a key...")
+keys.clear()
+press("k")
+time.sleep(0.4)
+attach(root, page)
+check("Hotkey K olarak kaydedildi", hotkey_box().content.controls[1].value == "K",
+      hotkey_box().content.controls[1].value)
+ent = hud_entry("Super Jump")
+check("HUD'da Super Jump kaydi var", ent is not None, str(ent))
+check("HUD hotkey K", ent and ent.get("hotkey") == "k", str(ent))
+check("HUD enabled true", ent and ent.get("enabled") is True, str(ent))
+
+sleeps.clear()
+press("c")
+wait_macro()
+check("Eski hotkey (C) artik tetiklemiyor", sleeps == [], str(sleeps))
+sleeps.clear(); keys.clear()
+press("k")
+wait_macro()
+check("Yeni hotkey (K) tetikliyor", "d" in [k[1] for k in keys if k[0] == "down"],
+      str(keys))
+
+# Master toggle gates super jump
+listener(SimpleNamespace(event_type="down", name="f4"))
+listener(SimpleNamespace(event_type="up", name="f4"))
+sleeps.clear()
+press("k")
+wait_macro()
+check("Master kapaliyken Super Jump calismaz", sleeps == [], str(sleeps))
+listener(SimpleNamespace(event_type="down", name="f4"))
+listener(SimpleNamespace(event_type="up", name="f4"))
+
+# Cleanup
+if os.path.exists(HUD_BAK):
+    shutil.move(HUD_BAK, HUD)
+
+print("\n" + "=" * 46)
+if FAILED:
+    print(f"SONUC: {len(FAILED)} KONTROL BASARISIZ -> {FAILED}")
+    sys.exit(1)
+print("SONUC: TUM KONTROLLER GECTI")
