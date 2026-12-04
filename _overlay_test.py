@@ -48,12 +48,35 @@ try:
             texts.append(ov.canvas.itemcget(item, "text"))
 
     bg = [i for i in rects if ov.canvas.itemcget(i, "fill") == macro_hud.BOX_FILL]
-    check("Tek arka plan dikdortgeni var", len(bg) == 1, f"adet={len(bg)}")
-    coords = [round(v, 1) for v in ov.canvas.coords(bg[0])] if bg else []
-    check("Arka plan tum pencereyi kapliyor",
-          coords == [0, 0, float(width), float(height)],
-          f"{coords} vs {[0, 0, width, height]}")
+    check("Her satir icin ayri kutu var", len(bg) == 5, f"adet={len(bg)}")
     check("Super Jump satiri cizildi", "Super Jump" in texts, str(texts))
+
+    inside = True
+    symmetric = True
+    for box in bg:
+        x0, y0, x1, y1 = ov.canvas.coords(box)
+        if x0 < -0.5 or x1 > width + 0.5:
+            inside = False
+        content = []
+        for item in ov.canvas.find_all():
+            if item == box:
+                continue
+            kind = ov.canvas.type(item)
+            if kind not in ("rectangle", "text"):
+                continue
+            bx0, by0, bx1, by1 = ov.canvas.bbox(item)
+            cy = (by0 + by1) / 2
+            if y0 <= cy <= y1:
+                content.append((bx0, bx1))
+        if not content:
+            continue
+        left_pad = min(c[0] for c in content) - x0
+        right_pad = x1 - max(c[1] for c in content)
+        if abs(left_pad - right_pad) > 1:
+            symmetric = False
+            print(f"    kutu {ov.canvas.coords(box)} pad {left_pad}/{right_pad}")
+    check("Kutular pencere icinde (kirpilmiyor)", inside)
+    check("Kutularin sag/sol boslugu esit", symmetric)
 
     # Sag kenar sabitligi: toggle satiri gorunup kaybolunca sag kenar oynamasin.
     sw = ov.root.winfo_screenwidth()

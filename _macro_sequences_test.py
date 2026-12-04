@@ -54,10 +54,10 @@ for n in (1, 2, 3, 4):
     check(f"Backdash {n} Low Ping On", got == expected, str(got))
 
     expected_off = [
-        ("tap", num), ("sleep", 10),
+        ("tap", num), ("sleep", 15),
         ("down", "mouse_left"), ("up", "mouse_left"),
         ("down", "s"), ("down", "q"), ("up", "q"), ("up", "s"),
-        ("sleep", 10), ("tap", num),
+        ("sleep", 15), ("tap", num),
     ]
     got = run(getattr(M, f"backdash{n}lowstyleoff"))
     check(f"Backdash {n} Low Ping Off", got == expected_off, str(got))

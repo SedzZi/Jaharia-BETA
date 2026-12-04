@@ -73,10 +73,7 @@ def build(page, state, ctx):
         on_style_changed,
     )
 
-    preview_area = ft.Container(
-        content=build_preview(),
-        margin=ft.margin.only(left=40),
-    )
+    preview_area = ft.Container(content=build_preview())
 
     enable_cb = ft.Checkbox(
         label="ON MACRO",
@@ -92,28 +89,17 @@ def build(page, state, ctx):
                 theme.page_title("Super Jump"),
                 enable_cb,
                 ft.Row(
-                    controls=[
-                        ft.Column(
-                            controls=[
-                                ft.Row(
-                                    controls=[hotkey_box, dropdown],
-                                    spacing=10,
-                                ),
-                                ft.Text(
-                                    "Fixed 5 ms / 10 ms timings. "
-                                    "Use the style selector for left or right.",
-                                    size=13,
-                                    color=theme.DIM,
-                                ),
-                            ],
-                            spacing=16,
-                            horizontal_alignment=ft.CrossAxisAlignment.START,
-                        ),
-                        preview_area,
-                    ],
-                    alignment=ft.MainAxisAlignment.START,
-                    vertical_alignment=ft.CrossAxisAlignment.START,
+                    controls=[hotkey_box, dropdown],
                     spacing=10,
+                ),
+                theme.settings_preview_row(
+                    ft.Text(
+                        "Fixed 5 ms / 10 ms timings. "
+                        "Use the style selector for left or right.",
+                        size=13,
+                        color=theme.DIM,
+                    ),
+                    preview_area,
                 ),
             ],
             spacing=16,

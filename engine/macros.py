@@ -183,49 +183,49 @@ def backdash4low():
 
 def backdash1lowstyleoff():
     press_key("1")
-    sleep_ms(10)
+    sleep_ms(15)
     with hold("mouse_left"):
         pass
     with hold("s"):
         with hold("q"):
             pass
-    sleep_ms(10)
+    sleep_ms(15)
     press_key("1")
 
 
 def backdash2lowstyleoff():
     press_key("2")
-    sleep_ms(10)
+    sleep_ms(15)
     with hold("mouse_left"):
         pass
     with hold("s"):
         with hold("q"):
             pass
-    sleep_ms(10)
+    sleep_ms(15)
     press_key("2")
 
 
 def backdash3lowstyleoff():
     press_key("3")
-    sleep_ms(10)
+    sleep_ms(15)
     with hold("mouse_left"):
         pass
     with hold("s"):
         with hold("q"):
             pass
-    sleep_ms(10)
+    sleep_ms(15)
     press_key("3")
 
 
 def backdash4lowstyleoff():
     press_key("4")
-    sleep_ms(10)
+    sleep_ms(15)
     with hold("mouse_left"):
         pass
     with hold("s"):
         with hold("q"):
             pass
-    sleep_ms(10)
+    sleep_ms(15)
     press_key("4")
 
 

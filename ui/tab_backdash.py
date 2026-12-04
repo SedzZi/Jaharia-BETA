@@ -216,10 +216,7 @@ def build(page, state, ctx):
     )
 
     settings_area = ft.Container(content=_build_settings())
-    preview_area = ft.Container(
-        content=_build_preview(),
-        margin=ft.margin.only(left=40),
-    )
+    preview_area = ft.Container(content=_build_preview())
 
     def _refresh_active_ui():
         st = _current()
@@ -293,25 +290,10 @@ def build(page, state, ctx):
                 ft.Row(controls=sub_buttons, spacing=8),
                 enable_cb,
                 ft.Row(
-                    controls=[
-                        ft.Column(
-                            controls=[
-                                ft.Row(
-                                    controls=[hotkey_box, auto_popup, style_popup],
-                                    spacing=10,
-                                ),
-                                ft.Container(height=4),
-                                settings_area,
-                            ],
-                            spacing=16,
-                            horizontal_alignment=ft.CrossAxisAlignment.START,
-                        ),
-                        preview_area,
-                    ],
-                    alignment=ft.MainAxisAlignment.START,
-                    vertical_alignment=ft.CrossAxisAlignment.START,
+                    controls=[hotkey_box, auto_popup, style_popup],
                     spacing=10,
                 ),
+                theme.settings_preview_row(settings_area, preview_area),
             ],
             spacing=16,
         ),

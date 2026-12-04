@@ -28,6 +28,7 @@ import config_manager
 import engine.input as engine_input
 import engine.macros as engine_macros
 import hotkeys as hotkeys_mod
+from ui import theme
 
 
 # ---------- 2) klavye / motor stub'lari ----------
@@ -179,6 +180,17 @@ def has_text(node, *wanted):
     return any(t in wanted for t in texts(node))
 
 
+def preview_aligned(node):
+    rows = [
+        c for c in walk(node)
+        if isinstance(c, ft.Row) and len(c.controls) == 2
+        and isinstance(c.controls[0], ft.Container)
+        and c.controls[0].width == theme.PREVIEW_OFFSET
+        and has_text(c.controls[1], "Preview")
+    ]
+    return len(rows) == 1
+
+
 def wait_macro(timeout=5.0):
     end = time.time() + timeout
     while time.time() < end:
@@ -258,6 +270,7 @@ def hotkey_box():
 # ---------- 5) Auto ON + wait degerleri makroya ulasiyor mu ----------
 select("Backdash + 1")
 check("Alt-sekme 1 secildi (Auto=On)", has_text(root, "Wait Time 1") and has_text(root, "Wait Time 2"))
+check("Backdash preview Backdash style hizasinda", preview_aligned(root))
 
 fs = fields()
 check("2 wait alani var", len(fs) == 2, str([f.value for f in fs]))
@@ -455,8 +468,8 @@ wait_macro()
 check("Low Ping Auto=Off adimlari: 1 -> click -> s+q -> 1",
       [k[1] for k in keys if k[0] in ("down", "mousedown")]
       == ["1", "left", "s", "q", "1"], str(keys))
-check("Low Ping Auto=Off sabit 10 ms beklemeleri",
-      sleeps == [20, 10, 10, 20], str(sleeps))
+check("Low Ping Auto=Off sabit 15 ms beklemeleri",
+      sleeps == [20, 15, 15, 20], str(sleeps))
 
 style_popup = popup_by_text("Style:")
 style_popup.items[0].on_click(None)  # Style 1
@@ -475,6 +488,7 @@ for tab_name, title in (("lethal", "Lethal"), ("twist", "Twist")):
     tab_btn[0].on_click(SimpleNamespace(control=tab_btn[0]))
     reattach()
     check(f"{title} sekmesi Apply sonrasi kuruldu", has_text(root, title))
+    check(f"{title} preview Backdash hizasinda", preview_aligned(root))
 
 # ---------- 11) Temizlik + rapor ----------
 cm.CFG_DIR = old_dir

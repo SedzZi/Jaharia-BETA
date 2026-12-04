@@ -13,6 +13,13 @@ FIELD_BORDER_HOVER = "#7A7A7A"
 BUTTON_BG = "#1E1E1E"
 BUTTON_HOVER = "#2E2E2E"
 
+# Tum sekmelerde preview ayni x'te baslasin: Backdash'teki
+# [Hotkey][Auto][Style] satirinda Style'in sol kenari.
+HOTKEY_WIDTH = 180
+SELECTOR_WIDTH = 190
+CONTROL_GAP = 10
+PREVIEW_OFFSET = HOTKEY_WIDTH + CONTROL_GAP + SELECTOR_WIDTH + CONTROL_GAP
+
 
 def safe_update(control):
     try:
@@ -179,6 +186,18 @@ def style_dropdown(styles, current, on_select, label_text="Dash Style:"):
         tooltip="",
     )
     return dropdown, label
+
+
+def settings_preview_row(settings_control, preview_control):
+    """Solda ayarlar, sagda preview; preview her sekmede ayni x'te."""
+    return ft.Row(
+        controls=[
+            ft.Container(content=settings_control, width=PREVIEW_OFFSET),
+            preview_control,
+        ],
+        spacing=0,
+        vertical_alignment=ft.CrossAxisAlignment.START,
+    )
 
 
 def preview_column(title, steps):

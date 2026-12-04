@@ -25,6 +25,8 @@ import main as app_main
 import engine.input as engine_input
 import engine.macros as engine_macros
 import hotkeys as hotkeys_mod
+import hud_bridge
+from ui import theme
 
 
 class StubKeyboard:
@@ -170,6 +172,17 @@ def has_text(node, *wanted):
     return any(t in wanted for t in texts(node))
 
 
+def preview_aligned(node):
+    rows = [
+        c for c in walk(node)
+        if isinstance(c, ft.Row) and len(c.controls) == 2
+        and isinstance(c.controls[0], ft.Container)
+        and c.controls[0].width == theme.PREVIEW_OFFSET
+        and has_text(c.controls[1], "Preview")
+    ]
+    return len(rows) == 1
+
+
 def wait_macro(timeout=5.0):
     end = time.time() + timeout
     while time.time() < end:
@@ -218,6 +231,7 @@ check("ON MACRO var", any(isinstance(c, ft.Checkbox) and c.label == "ON MACRO"
 check("Varsayilan hotkey C", has_text(root, "C"))
 check("Left Dash ve Right Dash stilleri var",
       has_text(root, "Left Dash") and has_text(root, "Right Dash"))
+check("Super Jump preview Backdash hizasinda", preview_aligned(root))
 
 listener = kb.hook_handlers[-1]
 
@@ -337,6 +351,16 @@ wait_macro()
 check("Master kapaliyken Super Jump calismaz", sleeps == [], str(sleeps))
 listener(SimpleNamespace(event_type="down", name="f4"))
 listener(SimpleNamespace(event_type="up", name="f4"))
+
+# Exit butonu
+destroyed = []
+page.window.destroy = lambda: destroyed.append(True)
+hud_bridge.stop_process = lambda: None
+exit_btn = find(root, lambda c: getattr(c, "data", None) == "exit"
+                and getattr(c, "on_click", None))
+check("Exit butonu bulundu", len(exit_btn) == 1)
+exit_btn[0].on_click(None)
+check("Exit uygulamayi sonlandiriyor", destroyed == [True], str(destroyed))
 
 # Cleanup
 if os.path.exists(HUD_BAK):

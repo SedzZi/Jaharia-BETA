@@ -300,44 +300,47 @@ class HudOverlay:
             content_w = 3 + 7 + w_name + w_sep + w_hk  # çubuk + boşluk + metinler
             line_specs.append((row, w_name, w_sep, w_hk, content_w))
 
-        # 2) Canvas/pencere boyutu. Kenarlarda bosluk kalmasin diye
-        #    dis padding yok; satir kutulari pencere kenarina kadar uzar.
-        width = max(60, max((s[4] for s in line_specs), default=0))
+        # 2) Canvas/pencere boyutu. Iki yanda esit ic bosluk birak ki
+        #    satir kutulari pencere kenarinda kirpilmasin.
+        PAD_X = 6
+        width = max(60, max((s[4] for s in line_specs), default=0) + 2 * PAD_X)
         height = max(18, len(line_specs) * 18)
         self.canvas.config(width=width, height=height)
         self._place(width, height, align_right)
 
-        # 3) Tek parca arka plan + vurgu cubuklari + metinler.
-        #    Satir basina ayri kutu yok; boylece kisa isimlerde sag kenar
-        #    basamakli gorunmez ve arka plan pencerenin tamamini kaplar.
-        self.canvas.create_rectangle(
-            0, 0, width, height, fill=BOX_FILL, width=0,
-        )
+        # 3) Her satir icin kendi kutusu + vurgu cubugu + metinler.
+        #    Icerik PAD_X kadar iceride durur; kutu da PAD_X kadar disari
+        #    uzar. Boylece sag/sol bosluk esit olur ve sol kenar kirpilmaz.
         y = 0
         for (row, w_name, w_sep, w_hk, content_w) in line_specs:
             name, hk = row["name"], row["hk"]
-            x = (width - content_w) if align_right else 0
-            ids = []
+            x = (width - PAD_X - content_w) if align_right else PAD_X
+
+            self.canvas.create_rectangle(
+                x - PAD_X, y + 1, x + content_w + PAD_X, y + 17,
+                fill=BOX_FILL, width=0,
+            )
             if align_right:
                 # sağ hizada: çubuk metinlerin SAĞINA (ayna)
-                ids.append(self.canvas.create_rectangle(
+                self.canvas.create_rectangle(
                     x + content_w - 3, y + 2, x + content_w, y + 16,
                     fill=row["bar"], width=0,
-                ))
+                )
                 tx = x
             else:
-                ids.append(self.canvas.create_rectangle(
-                    x, y + 2, x + 3, y + 16, fill=row["bar"], width=0,
-                ))
+                self.canvas.create_rectangle(
+                    x, y + 2, x + 3, y + 16,
+                    fill=row["bar"], width=0,
+                )
                 tx = x + 3 + 7
-            ids.append(self.canvas.create_text(tx, y + 9, text=name,
-                                    fill=row["name_color"], font=self.font_name, anchor="w"))
+            self.canvas.create_text(tx, y + 9, text=name,
+                                    fill=row["name_color"], font=self.font_name, anchor="w")
             tx += w_name
-            ids.append(self.canvas.create_text(tx, y + 9, text="  >>  ",
-                                    fill=row["sep_color"], font=self.font_sep, anchor="w"))
+            self.canvas.create_text(tx, y + 9, text="  >>  ",
+                                    fill=row["sep_color"], font=self.font_sep, anchor="w")
             tx += w_sep
-            ids.append(self.canvas.create_text(tx, y + 9, text=hk,
-                                    fill=row["hot_color"], font=self.font_hot, anchor="w"))
+            self.canvas.create_text(tx, y + 9, text=hk,
+                                    fill=row["hot_color"], font=self.font_hot, anchor="w")
 
             y += 18
 
