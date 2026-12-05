@@ -295,8 +295,8 @@ check("ON MACRO isaretlendi", cbs()[0].value is True)
 sleeps.clear(); keys.clear()
 press("c")
 wait_macro()
-check("Style 1 Left Dash makrosu: a -> space -> q",
-      [k[1] for k in keys if k[0] == "down"] == ["a", "space", "q"], str(keys))
+check("Style 1 Left Dash makrosu: a -> q+space -> q",
+      [k[1] for k in keys if k[0] == "down"] == ["a", "q", "space", "q"], str(keys))
 check("Style 1 Left Dash zamanlamalari 2/20/10", sleeps == [2, 20, 10], str(sleeps))
 
 direction_popup().items[1].on_click(None)  # Right Dash
@@ -306,7 +306,7 @@ sleeps.clear(); keys.clear()
 press("c")
 wait_macro()
 check("Style 1 Right Dash makrosu d tusu kullaniyor",
-      [k[1] for k in keys if k[0] == "down"] == ["d", "space", "q"], str(keys))
+      [k[1] for k in keys if k[0] == "down"] == ["d", "q", "space", "q"], str(keys))
 
 style_popup().items[1].on_click(None)  # Tab Mode
 attach(root, page)
@@ -382,7 +382,7 @@ press("c")
 wait_macro()
 downs = [k[1] for k in keys if k[0] == "down"]
 check("Cakismada Super Jump kazanir (Backdash + 3 degil)",
-      downs[:3] == ["d", "space", "q"] and "3" not in downs, str(downs))
+      downs[:4] == ["d", "q", "space", "q"] and "3" not in downs, str(downs))
 
 # Hotkey capture
 box = hotkey_box()

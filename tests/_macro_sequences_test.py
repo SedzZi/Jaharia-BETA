@@ -69,15 +69,17 @@ for n in (1, 2, 3, 4):
     check(f"Backdash {n} Low Ping Off", got == expected_off, str(got))
 
 expected_left = [
-    ("down", "a"), ("sleep", 2), ("down", "space"), ("tap", "q"),
-    ("sleep", 10), ("up", "space"), ("up", "a"),
+    ("down", "a"), ("sleep", 2), ("down", "q"), ("down", "space"),
+    ("tap", "q"), ("sleep", 10),
+    ("up", "space"), ("up", "q"), ("up", "a"),
 ]
 check("Super Jump Style 1 Left Dash", run(M.superjumpleft) == expected_left,
       str(run(M.superjumpleft)))
 
 expected_right = [
-    ("down", "d"), ("sleep", 2), ("down", "space"), ("tap", "q"),
-    ("sleep", 10), ("up", "space"), ("up", "d"),
+    ("down", "d"), ("sleep", 2), ("down", "q"), ("down", "space"),
+    ("tap", "q"), ("sleep", 10),
+    ("up", "space"), ("up", "q"), ("up", "d"),
 ]
 check("Super Jump Style 1 Right Dash", run(M.superjumpright) == expected_right,
       str(run(M.superjumpright)))

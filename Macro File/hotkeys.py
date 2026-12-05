@@ -10,8 +10,11 @@ import keyboard
 from engine import macros
 from state import (
     BACKDASH_SUBS,
+    HIT_X_JUMP_NAME,
+    HIT_X_JUMP_WAIT_KEYS,
     LETHAL_NAME,
     MACRO_TOGGLE_NAME,
+    SIDE_FRONT_DASH_NAME,
     SUPER_JUMP_NAME,
     SUPER_JUMP_WAIT_KEYS,
     TWIST_NAME,
@@ -192,6 +195,10 @@ class HotkeyManager:
                 self._trigger_twist(name)
             elif winner == SUPER_JUMP_NAME:
                 self._trigger_super_jump(name)
+            elif winner == SIDE_FRONT_DASH_NAME:
+                self._trigger_side_front_dash(name)
+            elif winner == HIT_X_JUMP_NAME:
+                self._trigger_hit_x_jump(name)
             elif winner in BACKDASH_SUBS:
                 self._trigger_backdash(name)
             return
@@ -203,6 +210,8 @@ class HotkeyManager:
             self._trigger_twist,
             self._trigger_backdash,
             self._trigger_super_jump,
+            self._trigger_side_front_dash,
+            self._trigger_hit_x_jump,
         ):
             try:
                 fn(name)
@@ -307,3 +316,33 @@ class HotkeyManager:
         if not self._roblox_allows():
             return
         macros.run_macro(macro_fn)
+
+    def _trigger_side_front_dash(self, name):
+        st = self.state.side_front_dash
+        if not st.get("enabled"):
+            return
+        if not self._matches(st.get("hotkey") or "g", name):
+            return
+        direction = st.get("direction", "Left Dash")
+        macro_fn = macros.SIDE_FRONT_DASH_MACROS.get(direction)
+        if macro_fn is None:
+            return
+        if not self._roblox_allows():
+            return
+        macros.run_macro(macro_fn)
+
+    def _trigger_hit_x_jump(self, name):
+        st = self.state.hit_x_jump
+        if not st.get("enabled"):
+            return
+        if not self._matches(st.get("hotkey") or "h", name):
+            return
+        waits = st.get("wait_times", {})
+        for wait_key in HIT_X_JUMP_WAIT_KEYS:
+            try:
+                macros.WAIT_TIMES[wait_key] = int(waits[wait_key])
+            except (KeyError, TypeError, ValueError):
+                pass
+        if not self._roblox_allows():
+            return
+        macros.run_macro(macros.hitxjump)

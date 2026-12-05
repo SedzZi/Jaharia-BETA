@@ -64,13 +64,25 @@ WAIT_TIMES = {
 
 
 def testmacro():
-    with hold("a"):
-        sleep_ms(3)
-        with hold("q", "space"):
-            sleep_ms(30)
-            mouse_moveXY(540, 10)
-            with hold("mouse_left"):
-                sleep_ms(WAIT_TIMES["wait28"])
+    with hold("mouse_left"):
+        sleep_ms(50)
+        with hold("space"):
+            sleep_ms(10)
+
+
+    # press_key("q")
+    # with hold("d"):
+    #     sleep_ms(5)
+    #     press_key("q")
+
+
+    # with hold("a"):
+    #     sleep_ms(3)
+    #     with hold("q", "space"):
+    #         sleep_ms(30)
+    #         mouse_moveXY(540, 10)
+    #         with hold("mouse_left"):
+    #             sleep_ms(WAIT_TIMES["wait28"])
 
         
         

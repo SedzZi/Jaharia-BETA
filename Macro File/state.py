@@ -55,6 +55,16 @@ SUPER_JUMP_WAIT_KEYS = {
     "Right Dash": "wait29",
 }
 SUPER_JUMP_DEFAULT_HOTKEY = "c"
+
+SIDE_FRONT_DASH_NAME = "Side Front Dash"
+SIDE_FRONT_DASH_DIRECTIONS = ("Left Dash", "Right Dash")
+SIDE_FRONT_DASH_DEFAULT_DIRECTION = "Left Dash"
+SIDE_FRONT_DASH_DEFAULT_HOTKEY = "g"
+
+HIT_X_JUMP_NAME = "Hit x Jump"
+HIT_X_JUMP_WAIT_KEYS = ("wait30",)
+HIT_X_JUMP_DEFAULT_HOTKEY = "h"
+
 MACRO_TOGGLE_NAME = "Macro Toggle"
 MACRO_TOGGLE_DEFAULT_HOTKEY = "f4"
 
@@ -147,6 +157,18 @@ class AppState:
             "style": SUPER_JUMP_DEFAULT_STYLE,
             "wait_times": _default_super_jump_waits(),
         }
+        self.side_front_dash = {
+            "enabled": False,
+            "hotkey": SIDE_FRONT_DASH_DEFAULT_HOTKEY,
+            "direction": SIDE_FRONT_DASH_DEFAULT_DIRECTION,
+        }
+        self.hit_x_jump = {
+            "enabled": False,
+            "hotkey": HIT_X_JUMP_DEFAULT_HOTKEY,
+            "wait_times": {
+                key: _default_wait(key, 50) for key in HIT_X_JUMP_WAIT_KEYS
+            },
+        }
 
     # ------------------------------------------------------------- gozlemciler
     def subscribe(self, fn):
@@ -180,6 +202,10 @@ class AppState:
             return self.twist
         if owner == SUPER_JUMP_NAME:
             return self.super_jump
+        if owner == SIDE_FRONT_DASH_NAME:
+            return self.side_front_dash
+        if owner == HIT_X_JUMP_NAME:
+            return self.hit_x_jump
         return self.backdash[owner]
 
     def to_hud_macros(self):
@@ -195,7 +221,10 @@ class AppState:
 
     @staticmethod
     def owner_names():
-        return (LETHAL_NAME, TWIST_NAME, SUPER_JUMP_NAME) + BACKDASH_SUBS
+        return (
+            LETHAL_NAME, TWIST_NAME, SUPER_JUMP_NAME,
+            SIDE_FRONT_DASH_NAME, HIT_X_JUMP_NAME,
+        ) + BACKDASH_SUBS
 
     def hotkey_conflicts(self):
         """Ayni hotkey'i kullanan, AKTIF makro gruplarini dondurur."""
@@ -227,6 +256,12 @@ class AppState:
                     "direction", SUPER_JUMP_DEFAULT_DIRECTION
                 )
                 item["style"] = settings.get("style", SUPER_JUMP_DEFAULT_STYLE)
+            elif name == SIDE_FRONT_DASH_NAME:
+                item["direction"] = settings.get(
+                    "direction", SIDE_FRONT_DASH_DEFAULT_DIRECTION
+                )
+            elif name == HIT_X_JUMP_NAME:
+                pass
             else:
                 item["style"] = settings.get("style", "Dash Style 1")
             item["_wait_times"] = copy.deepcopy(settings.get("wait_times", {}))
@@ -338,6 +373,33 @@ class AppState:
                     merged[k] = _as_wait(v, merged.get(k, _default_wait(k, 1000)))
             for k in SUPER_JUMP_WAIT_KEYS.values():
                 merged[k] = _as_wait(merged.get(k), _default_wait(k, 1000))
+            target["wait_times"] = merged
+
+        entry = by_name.get(SIDE_FRONT_DASH_NAME)
+        if entry:
+            target = self.side_front_dash
+            target["enabled"] = bool(entry.get("enabled", False))
+            target["hotkey"] = str(
+                entry.get("hotkey") or SIDE_FRONT_DASH_DEFAULT_HOTKEY
+            )
+            direction = entry.get("direction")
+            if direction in SIDE_FRONT_DASH_DIRECTIONS:
+                target["direction"] = direction
+
+        entry = by_name.get(HIT_X_JUMP_NAME)
+        if entry:
+            target = self.hit_x_jump
+            target["enabled"] = bool(entry.get("enabled", False))
+            target["hotkey"] = str(
+                entry.get("hotkey") or HIT_X_JUMP_DEFAULT_HOTKEY
+            )
+            waits = entry.get("_wait_times")
+            merged = copy.deepcopy(target["wait_times"])
+            if isinstance(waits, dict):
+                for k, v in waits.items():
+                    merged[k] = _as_wait(v, merged.get(k, _default_wait(k, 50)))
+            for k in HIT_X_JUMP_WAIT_KEYS:
+                merged[k] = _as_wait(merged.get(k), _default_wait(k, 50))
             target["wait_times"] = merged
 
         return self

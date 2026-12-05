@@ -56,6 +56,7 @@ WAIT_TIMES = {
 
     "wait28" : 1000,
     "wait29" : 1000,
+    "wait30" : 50,
 }
 
 
@@ -296,6 +297,37 @@ SUPER_JUMP_TAB_MACROS = {
     "Left Dash": superjumplefttab,
     "Right Dash": superjumprighttab,
 }
+
+
+# ---- Side Front Dash ----
+
+def sidefrontdashleft():
+    press_key("q")
+    with hold("a"):
+        sleep_ms(5)
+        press_key("q")
+
+
+def sidefrontdashright():
+    press_key("q")
+    with hold("d"):
+        sleep_ms(5)
+        press_key("q")
+
+
+SIDE_FRONT_DASH_MACROS = {
+    "Left Dash": sidefrontdashleft,
+    "Right Dash": sidefrontdashright,
+}
+
+
+# ---- Hit x Jump ----
+
+def hitxjump():
+    with hold("mouse_left"):
+        sleep_ms(WAIT_TIMES["wait30"])
+        with hold("space"):
+            sleep_ms(10)
 
 
 def twistdashstyle1():
