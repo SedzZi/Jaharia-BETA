@@ -1,6 +1,7 @@
 """Backdash style + Super Jump state/config testi."""
 import sys
 
+import _bootstrap  # noqa: F401
 from state import AppState
 
 FAILED = []
@@ -17,7 +18,13 @@ check("Tum backdash varsayilan Style 1",
       all(v["style"] == "Style 1" for v in s.backdash.values()),
       str({k: v["style"] for k, v in s.backdash.items()}))
 check("Super Jump varsayilanlari",
-      s.super_jump == {"enabled": False, "hotkey": "c", "style": "Left Dash"},
+      s.super_jump == {
+          "enabled": False,
+          "hotkey": "c",
+          "direction": "Left Dash",
+          "style": "Style 1",
+          "wait_times": {"wait28": 1000, "wait29": 1000},
+      },
       str(s.super_jump))
 check("owner_names Super Jump iceriyor", "Super Jump" in s.owner_names(),
       str(s.owner_names()))
@@ -36,14 +43,16 @@ check("Eski config wait korunuyor", s.backdash["Backdash + 1"]["wait_times"]["wa
       str(s.backdash["Backdash + 1"]["wait_times"]))
 check("Eski config Super Jump varsayilan",
       s.super_jump["hotkey"] == "c" and s.super_jump["enabled"] is False
-      and s.super_jump["style"] == "Left Dash", str(s.super_jump))
+      and s.super_jump["style"] == "Style 1"
+      and s.super_jump["direction"] == "Left Dash", str(s.super_jump))
 
 cfg = {
     "macros": [
         {"name": "Backdash + 1", "enabled": True, "hotkey": "z",
          "style": "Low Ping", "_wait_times": {"wait12": 99}},
         {"name": "Super Jump", "enabled": True, "hotkey": "g",
-         "style": "Right Dash"},
+         "direction": "Right Dash", "style": "Tab Mode",
+         "_wait_times": {"wait29": 77}},
     ],
     "overlay_enabled": False,
     "overlay_locked": True,
@@ -53,15 +62,29 @@ cfg = {
 s.from_dict(cfg)
 check("Low Ping stili yuklendi", s.backdash["Backdash + 1"]["style"] == "Low Ping")
 check("Super Jump config yuklendi",
-      s.super_jump == {"enabled": True, "hotkey": "g", "style": "Right Dash"},
+      s.super_jump == {
+          "enabled": True,
+          "hotkey": "g",
+          "direction": "Right Dash",
+          "style": "Tab Mode",
+          "wait_times": {"wait28": 1000, "wait29": 77},
+      },
       str(s.super_jump))
 
 out = s.to_dict()
 by_name = {m["name"]: m for m in out["macros"]}
 check("to_dict backdash style", by_name["Backdash + 1"]["style"] == "Low Ping")
-check("to_dict super jump style", by_name["Super Jump"]["style"] == "Right Dash")
-check("Super Jump _wait_times icermiyor", "_wait_times" not in by_name["Super Jump"],
+check("to_dict super jump style", by_name["Super Jump"]["style"] == "Tab Mode")
+check("to_dict super jump direction", by_name["Super Jump"]["direction"] == "Right Dash")
+check("to_dict super jump waits",
+      by_name["Super Jump"]["_wait_times"] == {"wait28": 1000, "wait29": 77},
       str(by_name["Super Jump"]))
+
+# Eski config "style" alaninda yon tutuyordu; Style 1'e tasinmali.
+s.from_dict({"macros": [{"name": "Super Jump", "style": "Right Dash"}]})
+check("Eski yon stili Style 1'e tasindi",
+      s.super_jump["direction"] == "Right Dash"
+      and s.super_jump["style"] == "Style 1", str(s.super_jump))
 
 s.from_dict({"macros": [{"name": "Backdash + 2", "style": "Bogus"}]})
 check("Gecersiz stil Style 1'e duser",

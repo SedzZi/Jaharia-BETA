@@ -4,8 +4,9 @@
       "enabled": true,
       "hotkey": "z",
       "auto_activate": false,
+      "style": "Style 1",
       "_wait_times": {
-        "wait12": 1000,
+        "wait12": 10,
         "wait13": 10,
         "wait20": 10,
         "wait21": 10
@@ -13,9 +14,10 @@
       "name": "Backdash + 1"
     },
     {
-      "enabled": true,
+      "enabled": false,
       "hotkey": "x",
-      "auto_activate": false,
+      "auto_activate": true,
+      "style": "Style 1",
       "_wait_times": {
         "wait14": 10,
         "wait15": 10,
@@ -25,33 +27,35 @@
       "name": "Backdash + 2"
     },
     {
-      "enabled": true,
+      "enabled": false,
       "hotkey": "c",
-      "auto_activate": false,
+      "auto_activate": true,
+      "style": "Style 1",
       "_wait_times": {
         "wait16": 10,
         "wait17": 10,
         "wait24": 10,
-        "wait25": 3
+        "wait25": 10
       },
       "name": "Backdash + 3"
     },
     {
-      "enabled": true,
+      "enabled": false,
       "hotkey": "v",
-      "auto_activate": false,
+      "auto_activate": true,
+      "style": "Style 1",
       "_wait_times": {
         "wait18": 10,
         "wait19": 10,
         "wait26": 10,
-        "wait27": 5
+        "wait27": 10
       },
       "name": "Backdash + 4"
     },
     {
-      "enabled": true,
+      "enabled": false,
       "hotkey": "r",
-      "style": "Dash Style 1",
+      "style": "Dash Style 3",
       "_wait_times": {
         "Dash Style 1": {
           "wait4": 200,
@@ -66,10 +70,16 @@
         "Dash Style 3": {
           "wait4": 200,
           "wait5": 200,
-          "wait11": 170
+          "wait11": 155
         }
       },
       "name": "Lethal"
+    },
+    {
+      "enabled": false,
+      "hotkey": "c",
+      "style": "Left Dash",
+      "name": "Super Jump"
     },
     {
       "enabled": true,
@@ -77,9 +87,9 @@
       "style": "Dash Style 1",
       "_wait_times": {
         "Dash Style 1": {
-          "wait1": 110,
-          "wait2": 10,
-          "wait3": 7
+          "wait1": 80,
+          "wait2": 4,
+          "wait3": 0
         },
         "Dash Style 2": {
           "wait7": 90,
@@ -94,11 +104,13 @@
     }
   ],
   "overlay_enabled": true,
-  "overlay_locked": false,
+  "overlay_locked": true,
   "roblox_check": false,
   "roblox_sensitivity": "0.4",
   "hud_pos": {
     "x": 0,
     "y": 450
-  }
+  },
+  "macros_on": true,
+  "macro_toggle_hotkey": "f4"
 }

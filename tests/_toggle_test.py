@@ -1,7 +1,7 @@
 """Macro Toggle (F4) davranis testi.
 
 Gercek GUI/tusa dokunmaz; HotkeyManager, AppState ve HUD state'i dogrular.
-Calistir:  python _toggle_test.py
+Calistir:  python tests/_toggle_test.py
 """
 import json
 import os
@@ -9,9 +9,9 @@ import sys
 import tempfile
 import time
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
-os.chdir(ROOT)
-sys.path.insert(0, ROOT)
+import _bootstrap
+
+ROOT = _bootstrap.APP_DIR
 
 from types import SimpleNamespace
 

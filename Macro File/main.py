@@ -165,7 +165,7 @@ def main(page: ft.Page):
             border_radius=6,
             animate=ft.Animation(200, ft.AnimationCurve.EASE_OUT),
             animate_scale=ft.Animation(150, ft.AnimationCurve.EASE_OUT),
-            ink=True,
+            ink=False,
             on_click=switch_tab,
             content=ft.Row(
                 controls=[

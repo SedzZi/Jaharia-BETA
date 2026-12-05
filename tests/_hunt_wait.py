@@ -10,9 +10,9 @@ import threading
 import time
 from types import SimpleNamespace
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
-os.chdir(ROOT)
-sys.path.insert(0, ROOT)
+import _bootstrap
+
+ROOT = _bootstrap.APP_DIR
 
 import flet as ft
 
@@ -442,11 +442,15 @@ check("Style secici var", len(style_popup.items) == 2,
       str([i.content.value for i in style_popup.items]))
 check("Varsayilan stil Style 1", has_text(style_popup, "Style 1"))
 check("Style 1 wait alanlari gorunur", len(fields()) == 2, str(len(fields())))
+check("Macro Settings basligi Style 1",
+      has_text(root, "Macro Settings (Style 1)"))
 
 style_popup.items[1].on_click(None)  # Low Ping
 reattach()
 style_popup = popup_by_text("Style:")
 check("Low Ping secildi", has_text(style_popup, "Low Ping"))
+check("Macro Settings basligi Low Ping",
+      has_text(root, "Macro Settings (Low Ping)"))
 check("Low Ping wait alanlari gizli", fields() == [], str([f.value for f in fields()]))
 check("Low Ping preview S ve Q iceriyor",
       has_text(root, "S") and has_text(root, "Q"))

@@ -3,3 +3,5 @@ __pycache__/
 hud_state.json
 *.testbak
 .vscode/
+.superpowers/
+.venv/

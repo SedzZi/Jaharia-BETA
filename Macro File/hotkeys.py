@@ -13,6 +13,7 @@ from state import (
     LETHAL_NAME,
     MACRO_TOGGLE_NAME,
     SUPER_JUMP_NAME,
+    SUPER_JUMP_WAIT_KEYS,
     TWIST_NAME,
 )
 
@@ -281,11 +282,28 @@ class HotkeyManager:
 
     def _trigger_super_jump(self, name):
         st = self.state.super_jump
-        style = st.get("style")
-        if not st.get("enabled") or style not in macros.SUPER_JUMP_MACROS:
+        style = st.get("style", "Style 1")
+        direction = st.get("direction", "Left Dash")
+        if not st.get("enabled"):
             return
         if not self._matches(st.get("hotkey") or "c", name):
             return
+        if style == "Tab Mode":
+            table = macros.SUPER_JUMP_TAB_MACROS
+            wait_key = SUPER_JUMP_WAIT_KEYS.get(direction)
+            if wait_key:
+                waits = st.get("wait_times", {})
+                try:
+                    macros.WAIT_TIMES[wait_key] = int(
+                        waits[wait_key]
+                    )
+                except (KeyError, TypeError, ValueError):
+                    pass
+        else:
+            table = macros.SUPER_JUMP_STYLE1_MACROS
+        macro_fn = table.get(direction)
+        if macro_fn is None:
+            return
         if not self._roblox_allows():
             return
-        macros.run_macro(macros.SUPER_JUMP_MACROS[style])
+        macros.run_macro(macro_fn)

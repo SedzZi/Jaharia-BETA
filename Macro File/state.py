@@ -46,8 +46,14 @@ BACKDASH_DEFAULT_STYLE = "Style 1"
 LETHAL_NAME = "Lethal"
 TWIST_NAME = "Twist"
 SUPER_JUMP_NAME = "Super Jump"
-SUPER_JUMP_STYLES = ("Left Dash", "Right Dash")
-SUPER_JUMP_DEFAULT_STYLE = "Left Dash"
+SUPER_JUMP_DIRECTIONS = ("Left Dash", "Right Dash")
+SUPER_JUMP_STYLES = ("Style 1", "Tab Mode")
+SUPER_JUMP_DEFAULT_DIRECTION = "Left Dash"
+SUPER_JUMP_DEFAULT_STYLE = "Style 1"
+SUPER_JUMP_WAIT_KEYS = {
+    "Left Dash": "wait28",
+    "Right Dash": "wait29",
+}
 SUPER_JUMP_DEFAULT_HOTKEY = "c"
 MACRO_TOGGLE_NAME = "Macro Toggle"
 MACRO_TOGGLE_DEFAULT_HOTKEY = "f4"
@@ -85,6 +91,13 @@ def _default_twist_waits():
 def _default_backdash_waits(name):
     auto_keys, off_keys = BACKDASH_WAIT_KEYS[name]
     return {k: _default_wait(k, 10) for k in auto_keys + off_keys}
+
+
+def _default_super_jump_waits():
+    return {
+        key: _default_wait(key, 1000)
+        for key in SUPER_JUMP_WAIT_KEYS.values()
+    }
 
 
 class AppState:
@@ -130,7 +143,9 @@ class AppState:
         self.super_jump = {
             "enabled": False,
             "hotkey": SUPER_JUMP_DEFAULT_HOTKEY,
+            "direction": SUPER_JUMP_DEFAULT_DIRECTION,
             "style": SUPER_JUMP_DEFAULT_STYLE,
+            "wait_times": _default_super_jump_waits(),
         }
 
     # ------------------------------------------------------------- gozlemciler
@@ -208,11 +223,13 @@ class AppState:
                 item["auto_activate"] = bool(settings.get("auto_activate", True))
                 item["style"] = settings.get("style", BACKDASH_DEFAULT_STYLE)
             elif name == SUPER_JUMP_NAME:
+                item["direction"] = settings.get(
+                    "direction", SUPER_JUMP_DEFAULT_DIRECTION
+                )
                 item["style"] = settings.get("style", SUPER_JUMP_DEFAULT_STYLE)
             else:
                 item["style"] = settings.get("style", "Dash Style 1")
-            if name != SUPER_JUMP_NAME:
-                item["_wait_times"] = copy.deepcopy(settings.get("wait_times", {}))
+            item["_wait_times"] = copy.deepcopy(settings.get("wait_times", {}))
             item["name"] = name
             macros.append(item)
 
@@ -304,7 +321,23 @@ class AppState:
                 entry.get("hotkey") or SUPER_JUMP_DEFAULT_HOTKEY
             )
             style = entry.get("style")
+            direction = entry.get("direction")
+            # Eski configlerde "style" alani aslinda Left/Right yonuydu.
+            if style in SUPER_JUMP_DIRECTIONS:
+                direction = style
+                style = SUPER_JUMP_DEFAULT_STYLE
+            if direction in SUPER_JUMP_DIRECTIONS:
+                target["direction"] = direction
             if style in SUPER_JUMP_STYLES:
                 target["style"] = style
+
+            waits = entry.get("_wait_times")
+            merged = copy.deepcopy(target["wait_times"])
+            if isinstance(waits, dict):
+                for k, v in waits.items():
+                    merged[k] = _as_wait(v, merged.get(k, _default_wait(k, 1000)))
+            for k in SUPER_JUMP_WAIT_KEYS.values():
+                merged[k] = _as_wait(merged.get(k), _default_wait(k, 1000))
+            target["wait_times"] = merged
 
         return self

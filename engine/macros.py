@@ -44,13 +44,9 @@ WAIT_TIMES = {
     "wait25" : 10,
     "wait26" : 10,
     "wait27" : 10,
-
-
-    "wait28" : 10,
-    "wait29" : 10,
-    "wait30" : 10,
-    "wait31" : 10,
-    "wait32" : 10,
+    
+    "wait28" : 1000,
+    "wait29" : 1000,
 }
 
 
@@ -248,7 +244,7 @@ BACKDASH_LOW_MACROS_OFF = {
 
 def superjumpleft():
     with hold("a"):
-        sleep_ms(5)
+        sleep_ms(2)
         with hold("space"):
             press_key("q")
             sleep_ms(10)
@@ -256,7 +252,7 @@ def superjumpleft():
 
 def superjumpright():
     with hold("d"):
-        sleep_ms(5)
+        sleep_ms(2)
         with hold("space"):
             press_key("q")
             sleep_ms(10)

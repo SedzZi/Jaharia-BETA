@@ -2,6 +2,7 @@
 import sys
 import time
 
+import _bootstrap  # noqa: F401
 import macro_hud
 
 FAILED = []

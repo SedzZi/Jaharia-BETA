@@ -10,9 +10,9 @@ import sys
 import time
 from types import SimpleNamespace
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
-os.chdir(ROOT)
-sys.path.insert(0, ROOT)
+import _bootstrap
+
+ROOT = _bootstrap.APP_DIR
 
 import flet as ft
 
@@ -55,7 +55,7 @@ class StubKeyboard:
 kb = StubKeyboard()
 hotkeys_mod.keyboard = kb
 
-sleeps, keys = [], []
+sleeps, keys, moves = [], [], []
 
 
 def rec_sleep(ms):
@@ -84,7 +84,9 @@ engine_input.key_down, engine_input.key_up = rec_key_down, rec_key_up
 engine_input.mouse_down, engine_input.mouse_up = rec_mouse_down, rec_mouse_up
 engine_input._send = lambda *a: None
 engine_input.mouse_move = lambda *a, **k: None
+engine_input.mouse_moveXY = lambda *a, **k: None
 engine_macros.mouse_move = lambda *a, **k: None
+engine_macros.mouse_moveXY = lambda x, y, *a, **k: moves.append((x, y))
 engine_macros.release_all = lambda: None
 M = engine_macros
 
@@ -229,8 +231,16 @@ check("Super Jump basligi var", has_text(root, "Super Jump"))
 check("ON MACRO var", any(isinstance(c, ft.Checkbox) and c.label == "ON MACRO"
                          for c in walk(root)))
 check("Varsayilan hotkey C", has_text(root, "C"))
-check("Left Dash ve Right Dash stilleri var",
+check("Left Dash ve Right Dash yonleri var",
       has_text(root, "Left Dash") and has_text(root, "Right Dash"))
+check("Style 1 ve Tab Mode stilleri var",
+      has_text(root, "Style 1") and has_text(root, "Tab Mode"))
+check("Varsayilan baslik Macro Settings (Style 1)",
+      has_text(root, "Macro Settings (Style 1)"))
+check("Style 1 wait alani yok",
+      not any(isinstance(c, ft.TextField) for c in walk(root)),
+      str([c.value for c in walk(root) if isinstance(c, ft.TextField)]))
+check("Style 1 sabit zamanlama notu var", has_text(root, "Fixed timings."))
 check("Super Jump preview Backdash hizasinda", preview_aligned(root))
 
 listener = kb.hook_handlers[-1]
@@ -252,11 +262,23 @@ def enable(val):
     cb.on_change(SimpleNamespace(control=cb))
 
 
-def style_popup():
+def popup_by_text(fragment):
     matches = [c for c in walk(root) if isinstance(c, ft.PopupMenuButton)
-               and has_text(c, "Dash Style:")]
-    assert len(matches) == 1, f"style popup {len(matches)}"
+               and has_text(c, fragment)]
+    assert len(matches) == 1, f"{fragment} popup {len(matches)}"
     return matches[0]
+
+
+def direction_popup():
+    return popup_by_text("Dash:")
+
+
+def style_popup():
+    return popup_by_text("Style:")
+
+
+def fields():
+    return [c for c in walk(root) if isinstance(c, ft.TextField)]
 
 
 def hotkey_box():
@@ -273,18 +295,65 @@ check("ON MACRO isaretlendi", cbs()[0].value is True)
 sleeps.clear(); keys.clear()
 press("c")
 wait_macro()
-check("Left Dash makrosu: a -> 5ms -> space -> q -> 10ms",
+check("Style 1 Left Dash makrosu: a -> space -> q",
       [k[1] for k in keys if k[0] == "down"] == ["a", "space", "q"], str(keys))
-check("Left Dash zamanlamalari 5/20/10", sleeps == [5, 20, 10], str(sleeps))
+check("Style 1 Left Dash zamanlamalari 2/20/10", sleeps == [2, 20, 10], str(sleeps))
 
-style_popup().items[1].on_click(None)  # Right Dash
+direction_popup().items[1].on_click(None)  # Right Dash
 attach(root, page)
-check("Right Dash secildi", has_text(style_popup(), "Right Dash"))
+check("Right Dash yonu secildi", has_text(direction_popup(), "Right Dash"))
 sleeps.clear(); keys.clear()
 press("c")
 wait_macro()
-check("Right Dash makrosu d tusu kullaniyor",
+check("Style 1 Right Dash makrosu d tusu kullaniyor",
       [k[1] for k in keys if k[0] == "down"] == ["d", "space", "q"], str(keys))
+
+style_popup().items[1].on_click(None)  # Tab Mode
+attach(root, page)
+check("Tab Mode secildi", has_text(style_popup(), "Tab Mode"))
+check("Tab Mode basligi Macro Settings (Tab Mode)",
+      has_text(root, "Macro Settings (Tab Mode)"))
+check("Tab Mode tek wait alani gosterir", len(fields()) == 1,
+      str([f.value for f in fields()]))
+check("Tab Mode preview mouse adimini gosterir", has_text(root, "Mouse 540, 10"))
+
+fld = fields()[0]
+fld.value = "250"
+fld.on_change(None)
+sleeps.clear(); keys.clear(); moves.clear()
+press("c")
+wait_macro()
+tab_downs = [k[1] for k in keys if k[0] in ("down", "mousedown")]
+tab_ups = [k[1] for k in keys if k[0] in ("up", "mouseup")]
+check("Tab Mode Right Dash tuslari",
+      tab_downs == ["d", "q", "space", "left"]
+      and tab_ups == ["left", "space", "q", "d"],
+      f"{tab_downs} / {tab_ups}")
+check("Tab Mode Right Dash zamanlamalari 3/30/250",
+      sleeps == [3, 30, 250], str(sleeps))
+check("Tab Mode mouse (540, 10) konumuna gitti", moves == [(540, 10)], str(moves))
+
+direction_popup().items[0].on_click(None)  # Left Dash
+attach(root, page)
+check("Tab Mode Left Dash secildi", has_text(direction_popup(), "Left Dash"))
+check("Tab Mode Left Dash wait alani var", len(fields()) == 1)
+fields()[0].value = "111"
+fields()[0].on_change(None)
+sleeps.clear(); keys.clear(); moves.clear()
+press("c")
+wait_macro()
+check("Tab Mode Left Dash a tusu kullaniyor",
+      [k[1] for k in keys if k[0] in ("down", "mousedown")]
+      == ["a", "q", "space", "left"],
+      str(keys))
+check("Tab Mode Left Dash kendi wait degerini kullaniyor",
+      sleeps == [3, 30, 111], str(sleeps))
+
+# Cakisma testi icin Style 1 / Right Dash'e don.
+style_popup().items[0].on_click(None)
+attach(root, page)
+direction_popup().items[1].on_click(None)
+attach(root, page)
 
 # Cakisma: Backdash + 3 de varsayilan C ile aktif edilirse Super Jump kazanmali.
 bd_btn = find(root, lambda c: getattr(c, "data", None) == "backdash"

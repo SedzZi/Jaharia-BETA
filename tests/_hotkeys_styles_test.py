@@ -1,6 +1,7 @@
 """Backdash stil secimi ve Super Jump hotkey dagitimi testi."""
 import sys
 
+import _bootstrap  # noqa: F401
 import engine.macros as M
 import hotkeys
 from state import AppState
@@ -48,10 +49,22 @@ check("Low Ping Auto On", trigger("z") == "backdash1low")
 bd["auto_activate"] = False
 check("Low Ping Auto Off", trigger("z") == "backdash1lowstyleoff")
 
-state.super_jump.update(enabled=True, hotkey="c", style="Left Dash")
-check("Super Jump Left Dash", trigger("c") == "superjumpleft")
-state.super_jump["style"] = "Right Dash"
-check("Super Jump Right Dash", trigger("c") == "superjumpright")
+state.super_jump.update(
+    enabled=True, hotkey="c", style="Style 1", direction="Left Dash")
+check("Super Jump Style 1 Left Dash", trigger("c") == "superjumpleft")
+state.super_jump["direction"] = "Right Dash"
+check("Super Jump Style 1 Right Dash", trigger("c") == "superjumpright")
+
+state.super_jump.update(style="Tab Mode", direction="Left Dash")
+state.super_jump["wait_times"]["wait28"] = 42
+check("Super Jump Tab Mode Left Dash", trigger("c") == "superjumplefttab")
+check("Tab Mode Left Dash wait28 uygulandi", M.WAIT_TIMES["wait28"] == 42,
+      str(M.WAIT_TIMES["wait28"]))
+state.super_jump["direction"] = "Right Dash"
+state.super_jump["wait_times"]["wait29"] = 43
+check("Super Jump Tab Mode Right Dash", trigger("c") == "superjumprighttab")
+check("Tab Mode Right Dash wait29 uygulandi", M.WAIT_TIMES["wait29"] == 43,
+      str(M.WAIT_TIMES["wait29"]))
 
 runs.clear()
 state.macros_on = False

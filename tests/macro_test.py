@@ -1,7 +1,7 @@
 """
 Jaharia — Test Makro (GUI'siz, tek basina calisir)
 
-Calistir:  python macro_test.py
+Calistir:  python tests/macro_test.py
 Tetik:     'e'  ->  testmacro()
 Cikis:     'esc'
 
@@ -12,6 +12,7 @@ girdi katmani olarak engine.input'i kullanir.
 import atexit
 import threading
 
+import _bootstrap  # noqa: F401
 import keyboard
 
 from engine.input import (
@@ -63,22 +64,49 @@ WAIT_TIMES = {
 
 
 def testmacro():
-    press_key("q")
-    sleep_ms(160)
-    for _ in range(10):
-        mouse_move(-120)
-        sleep_ms(7)
-    for _ in range(10):
-        mouse_move(30)
-        sleep_ms(7)
+    with hold("a"):
+        sleep_ms(3)
+        with hold("q", "space"):
+            sleep_ms(30)
+            mouse_moveXY(540, 10)
+            with hold("mouse_left"):
+                sleep_ms(WAIT_TIMES["wait28"])
+
+        
+        
+
+    # press_key("1")
+    # sleep_ms(10)
+    # with hold("mouse_left"):
+    #     pass
+    # with hold("s"):
+    #     with hold("q"):
+    #         pass
+    # sleep_ms(10)
+    # press_key("1")
+
+    # press_key("1")sq1e1
+    # with hold("s"):
+    #     press_key("q")
+    
+
+    # press_key("q")
+    # sleep_ms(160)
+    # for _ in range(10):
+    #     mouse_move(-120)
+    #     sleep_ms(7)
+    # for _ in range(10):
+    #     mouse_move(30)
+    #     sleep_ms(7)
+
 
     # --- mouse_moveXY ornek kullanim (silinebilir) ---
-    mouse_moveXY(700, 400)        # imlec tek atimda (700, 400) konumuna isinlanir
-    sleep_ms(120)
-    mouse_moveXY(700, 400, lock)  # 1 sn boyunca (700, 400)'e surekli gonderilir;
-                                  # arka planda calisir -> asagidaki satirlar beklemez
-    sleep_ms(30)
-    press_key("q")
+    # mouse_moveXY(700, 400)        # imlec tek atimda (700, 400) konumuna isinlanir
+    # sleep_ms(120)
+    # mouse_moveXY(700, 400, lock)  # 1 sn boyunca (700, 400)'e surekli gonderilir;
+    #                               # arka planda calisir -> asagidaki satirlar beklemez
+    # sleep_ms(30)
+    # press_key("q")
 
 
 # ---------------------------------------------------------------- algilayici

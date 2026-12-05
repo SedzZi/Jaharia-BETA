@@ -66,7 +66,7 @@ def build(page, state, ctx):
         st = _current()
         controls = [
             ft.Text(
-                "Macro Settings",
+                f"Macro Settings ({st.get('style', 'Style 1')})",
                 size=15,
                 weight=ft.FontWeight.BOLD,
                 color="#BFBFBF",
@@ -74,8 +74,8 @@ def build(page, state, ctx):
         ]
         if st.get("style") == "Low Ping":
             controls.append(ft.Text(
-                "Low Ping uses fixed hold timings.\n"
-                "Wait Time controls are not used for this style.",
+                "Fixed timings.\n"
+                "",
                 size=13,
                 color=theme.DIM,
             ))
