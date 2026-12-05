@@ -9,7 +9,7 @@ set "VENV_PYW=%VENV_DIR%\Scripts\pythonw.exe"
 set "LOCAL_PY=%LOCALAPPDATA%\Programs\Python\Python312\python.exe"
 
 if not exist "%APP_DIR%\macro_gui.py" (
-    echo [HATA] "Macro File\macro_gui.py" bulunamadi.
+    echo [ERROR] "Macro File\macro_gui.py" was not found.
     pause
     exit /b 1
 )
@@ -18,7 +18,7 @@ if not exist "%VENV_PY%" goto :create_venv
 goto :check_deps
 
 :create_venv
-echo [1/3] Python 3.12 kontrol ediliyor...
+echo [1/3] Checking for Python 3.12...
 set "BOOT_PY="
 
 where py >nul 2>nul
@@ -36,10 +36,10 @@ if not defined BOOT_PY (
 if not defined BOOT_PY if exist "%LOCAL_PY%" set "BOOT_PY=%LOCAL_PY%"
 
 if not defined BOOT_PY (
-    echo Python 3.12 bulunamadi. Kuruluyor...
+    echo Python 3.12 was not found. Installing...
     where winget >nul 2>nul
     if errorlevel 1 (
-        echo [HATA] winget bulunamadi. Python 3.12.10'u elle kurun:
+        echo [ERROR] winget was not found. Please install Python 3.12.10 manually:
         echo https://www.python.org/downloads/release/python-31210/
         pause
         exit /b 1
@@ -49,38 +49,38 @@ if not defined BOOT_PY (
 )
 
 if not defined BOOT_PY (
-    echo [HATA] Python 3.12 kurulamadi.
+    echo [ERROR] Python 3.12 could not be installed.
     pause
     exit /b 1
 )
 
-echo [2/3] Sanal ortam olusturuluyor...
+echo [2/3] Creating the virtual environment...
 %BOOT_PY% -m venv "%VENV_DIR%"
 if errorlevel 1 (
-    echo [HATA] Sanal ortam olusturulamadi.
+    echo [ERROR] The virtual environment could not be created.
     pause
     exit /b 1
 )
 
 :check_deps
-echo [3/3] Bagimliliklar kontrol ediliyor...
+echo [3/3] Checking dependencies...
 "%VENV_PY%" -c "import importlib.metadata as m, flet, keyboard; raise SystemExit(0 if m.version('flet') == '0.28.3' else 1)" >nul 2>nul
 if errorlevel 1 (
-    echo Flet ve keyboard kuruluyor...
+    echo Installing Flet and keyboard...
     "%VENV_PY%" -m pip install --upgrade pip
     "%VENV_PY%" -m pip install "flet==0.28.3" keyboard
     if errorlevel 1 (
-        echo [HATA] Bagimliliklar kurulamadi.
+        echo [ERROR] Dependencies could not be installed.
         pause
         exit /b 1
     )
 )
 
 if /i "%~1"=="--check" (
-    echo Kontrol tamam. Jaharia baslatilmadi.
+    echo Check completed. Jaharia was not started.
     exit /b 0
 )
 
-echo Jaharia baslatiliyor...
+echo Starting Jaharia...
 start "" /D "%APP_DIR%" "%VENV_PYW%" "%APP_DIR%\macro_gui.py"
 exit /b 0

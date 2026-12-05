@@ -254,7 +254,7 @@ BACKDASH_LOW_MACROS_OFF = {
 def superjumpleft():
     with hold("a"):
         sleep_ms(2)
-        with hold("space"):
+        with hold("q", "space"):
             press_key("q")
             sleep_ms(10)
 
@@ -262,7 +262,7 @@ def superjumpleft():
 def superjumpright():
     with hold("d"):
         sleep_ms(2)
-        with hold("space"):
+        with hold("q", "space"):
             press_key("q")
             sleep_ms(10)
 
@@ -299,7 +299,6 @@ SUPER_JUMP_TAB_MACROS = {
 
 
 def twistdashstyle1():
-    """Dash Style 1 twist makrosu — makronun TAMAMI burada. Buradan duzenle."""
     press_key("q")
     sleep_ms(WAIT_TIMES["wait1"])
     for _ in range(15):

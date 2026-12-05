@@ -12,13 +12,11 @@ from ui import theme
 _STYLE1_PREVIEW = {
     "Left Dash": [
         ("key", "A"),
-        ("key", "Space"),
-        ("key", "Q"),
+        ("key", "Q + Space"),
     ],
     "Right Dash": [
         ("key", "D"),
-        ("key", "Space"),
-        ("key", "Q"),
+        ("key", "Q + Space"),
     ],
 }
 
@@ -27,13 +25,15 @@ _TAB_PREVIEW = {
         ("key", "A"),
         ("key", "Q + Space"),
         ("key", "Mouse 540, 10"),
-        ("wait", "Wait Time"),
+        ("wait", "Wait 1"),
+        ("key", "Hold Mouse Left"),
     ],
     "Right Dash": [
         ("key", "D"),
         ("key", "Q + Space"),
         ("key", "Mouse 540, 10"),
-        ("wait", "Wait Time"),
+        ("wait", "Wait 1"),
+        ("key", "Hold Mouse Left"),
     ],
 }
 
@@ -113,7 +113,7 @@ def build(page, state, ctx):
                 waits[k] = value
 
             controls.append(
-                theme.wait_time_control("Wait Time", get_value, set_value)[0]
+                theme.wait_time_control("Wait Time 1", get_value, set_value)[0]
             )
         else:
             controls.append(ft.Text(
