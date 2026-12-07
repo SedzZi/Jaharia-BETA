@@ -215,7 +215,6 @@ def build(page, state, ctx):
     left_top_btns = make_top_buttons(left_save_new, left_refresh)
     left_bottom_btns = make_action_buttons(left_apply, left_replace, left_delete)
 
-    # Left pane: inner padding (toward divider) = 20, outer = 15
     left_pane = ft.Container(
         content=ft.Column(
             controls=[
@@ -226,7 +225,7 @@ def build(page, state, ctx):
                 left_list_box,
                 left_bottom_btns,
             ], spacing=8, expand=True, horizontal_alignment=ft.CrossAxisAlignment.START,
-        ), expand=1, padding=ft.padding.only(left=15, right=20, top=15, bottom=15),
+        ), expand=1, padding=15,
     )
 
     # ============================================================ RIGHT PANE: Custom Macro Configs (list only, no cards/editor)
@@ -300,7 +299,6 @@ def build(page, state, ctx):
     right_top_btns = make_top_buttons(right_save_new, right_refresh)
     right_bottom_btns = make_action_buttons(right_apply, right_replace, right_delete)
 
-    # Right pane: inner padding (toward divider) = 20, outer = 15
     right_pane = ft.Container(
         content=ft.Column(
             controls=[
@@ -311,7 +309,7 @@ def build(page, state, ctx):
                 right_list_box,
                 right_bottom_btns,
             ], spacing=8, expand=True, horizontal_alignment=ft.CrossAxisAlignment.START,
-        ), expand=1, padding=ft.padding.only(left=20, right=15, top=15, bottom=15),
+        ), expand=1, padding=15,
     )
 
     # ============================================================ SPLIT PANE
