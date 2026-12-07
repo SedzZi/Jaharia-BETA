@@ -4,6 +4,7 @@ Sekmeler bu sinifi okur/yazar; config'e `to_dict()` ile cevrilir, eski veya
 kismi config'ler `from_dict()` icinde varsayilanlarla tamamlanir.
 """
 import copy
+import uuid
 
 from engine.macros import WAIT_TIMES as _MACRO_WAIT_TIMES
 from engine.macros import roblox_sensitivity_calculator
@@ -65,6 +66,12 @@ HIT_X_JUMP_NAME = "Hit x Jump"
 HIT_X_JUMP_WAIT_KEYS = ("wait30",)
 HIT_X_JUMP_DEFAULT_HOTKEY = "h"
 
+CUSTOM_MACRO_NAME = "Custom Macro"
+CUSTOM_MACRO_LIMIT = 15
+CUSTOM_MACRO_MODES = ("hold", "once")
+CUSTOM_MACRO_DEFAULT_MODE = "once"
+CUSTOM_MACRO_STEP_TYPES = ("mouse", "keyboard", "wait_time")
+
 MACRO_TOGGLE_NAME = "Macro Toggle"
 MACRO_TOGGLE_DEFAULT_HOTKEY = "f4"
 
@@ -82,6 +89,15 @@ def _as_wait(value, fallback):
         return max(0, int(value))
     except (TypeError, ValueError):
         return fallback
+
+
+def _as_bool(value):
+    """Config'ten gelen degeri bool'a cevir; 'false'/'0' metinleri False olur."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        return value.strip().lower() in ("1", "true", "yes", "on")
+    return bool(value)
 
 
 def _default_lethal_waits():
@@ -169,6 +185,7 @@ class AppState:
                 key: _default_wait(key, 50) for key in HIT_X_JUMP_WAIT_KEYS
             },
         }
+        self.custom_macros = []
 
     # ------------------------------------------------------------- gozlemciler
     def subscribe(self, fn):
@@ -194,6 +211,60 @@ class AppState:
         self.roblox_sensitivity = str(value)
         roblox_sensitivity_calculator(self.roblox_sensitivity)
 
+    # --------------------------------------------------------- custom macros
+    @staticmethod
+    def custom_macro_owner(macro_id):
+        return f"custom:{macro_id}"
+
+    def find_custom_macro(self, owner):
+        key = str(owner or "")
+        if key.startswith("custom:"):
+            key = key[len("custom:"):]
+        for macro in self.custom_macros:
+            if macro.get("id") == key:
+                return macro
+        return None
+
+    def custom_name_taken(self, name, exclude_id=None):
+        wanted = str(name or "").strip().lower()
+        if not wanted:
+            return False
+        return any(
+            macro.get("id") != exclude_id
+            and str(macro.get("name") or "").strip().lower() == wanted
+            for macro in self.custom_macros
+        )
+
+    def _unique_custom_name(self, base):
+        base = str(base or "New Macro")
+        if not self.custom_name_taken(base):
+            return base
+        n = 2
+        while self.custom_name_taken(f"{base} {n}"):
+            n += 1
+        return f"{base} {n}"
+
+    def add_custom_macro(self):
+        if len(self.custom_macros) >= CUSTOM_MACRO_LIMIT:
+            return None
+        macro = {
+            "id": "cm_" + uuid.uuid4().hex[:8],
+            "name": self._unique_custom_name("New Macro"),
+            "hotkey": "",
+            "mode": CUSTOM_MACRO_DEFAULT_MODE,
+            "enabled": False,
+            "steps": [],
+        }
+        self.custom_macros.append(macro)
+        return macro
+
+    def remove_custom_macro(self, macro_id):
+        for macro in self.custom_macros:
+            if macro.get("id") == macro_id:
+                self.custom_macros.remove(macro)
+                return True
+        return False
+
     def macro_settings(self, owner):
         """Sahip adina gore ('Lethal', 'Twist', 'Backdash + 1') ayar dict'i."""
         if owner == LETHAL_NAME:
@@ -206,6 +277,8 @@ class AppState:
             return self.side_front_dash
         if owner == HIT_X_JUMP_NAME:
             return self.hit_x_jump
+        if str(owner).startswith("custom:"):
+            return self.find_custom_macro(owner)
         return self.backdash[owner]
 
     def to_hud_macros(self):
@@ -216,6 +289,13 @@ class AppState:
                 "name": name,
                 "hotkey": settings.get("hotkey") or "",
                 "enabled": bool(settings.get("enabled")),
+            })
+        for macro in sorted(self.custom_macros,
+                            key=lambda m: str(m.get("name") or "").lower()):
+            out.append({
+                "name": macro.get("name") or "",
+                "hotkey": macro.get("hotkey") or "",
+                "enabled": bool(macro.get("enabled")),
             })
         return out
 
@@ -237,6 +317,13 @@ class AppState:
             if not hk:
                 continue
             seen.setdefault(hk, []).append(owner)
+        for macro in self.custom_macros:
+            if not macro.get("enabled"):
+                continue
+            hk = (macro.get("hotkey") or "").strip().lower()
+            if not hk:
+                continue
+            seen.setdefault(hk, []).append(macro.get("name") or macro.get("id"))
         return {hk: owners for hk, owners in seen.items() if len(owners) > 1}
 
     # ---------------------------------------------------------------- config
@@ -277,11 +364,14 @@ class AppState:
             "hud_pos": copy.deepcopy(self.hud_pos),
             "macros_on": bool(self.macros_on),
             "macro_toggle_hotkey": str(self.macro_toggle_hotkey),
+            "custom_macros": copy.deepcopy(self.custom_macros),
         }
 
     def from_dict(self, cfg):
         """Eski/kismi config'i yukle; eksik anahtarlari varsayilanla doldur."""
         cfg = cfg or {}
+        # BUG 1 FIX: Save current custom_macros before reset; restore if config lacks them
+        old_custom_macros = self.custom_macros
         self.reset()
 
         self.overlay_enabled = bool(cfg.get("overlay_enabled", False))
@@ -296,6 +386,10 @@ class AppState:
         )
         # Gosterim suresi yalnizca canli oturumda anlamli; config'ten tasinmaz.
         self.macro_toggle_ts = 0.0
+
+        # BUG 1 FIX: If config doesn't have custom_macros, keep old ones
+        if "custom_macros" not in cfg:
+            self.custom_macros = old_custom_macros
 
         by_name = {}
         for m in cfg.get("macros", []) or []:
@@ -401,5 +495,38 @@ class AppState:
             for k in HIT_X_JUMP_WAIT_KEYS:
                 merged[k] = _as_wait(merged.get(k), _default_wait(k, 50))
             target["wait_times"] = merged
+
+        seen_ids = set()
+        custom = []
+        for entry in cfg.get("custom_macros", []) or []:
+            if not isinstance(entry, dict):
+                continue
+            macro_id = str(entry.get("id") or "").strip()
+            if not macro_id or macro_id in seen_ids:
+                macro_id = "cm_" + uuid.uuid4().hex[:8]
+                while macro_id in seen_ids:
+                    macro_id = "cm_" + uuid.uuid4().hex[:8]
+            seen_ids.add(macro_id)
+            mode = entry.get("mode")
+            name = str(entry.get("name") or "").strip() or "New Macro"
+            steps = []
+            raw_steps = entry.get("steps")
+            if isinstance(raw_steps, list):
+                for step in raw_steps:
+                    if (isinstance(step, dict)
+                            and step.get("type") in CUSTOM_MACRO_STEP_TYPES):
+                        steps.append(copy.deepcopy(step))
+            custom.append({
+                "id": macro_id,
+                "name": name,
+                "hotkey": str(entry.get("hotkey") or "").strip(),
+                "mode": (mode if mode in CUSTOM_MACRO_MODES
+                         else CUSTOM_MACRO_DEFAULT_MODE),
+                "enabled": _as_bool(entry.get("enabled", False)),
+                "steps": steps,
+            })
+            if len(custom) >= CUSTOM_MACRO_LIMIT:
+                break
+        self.custom_macros = custom
 
         return self

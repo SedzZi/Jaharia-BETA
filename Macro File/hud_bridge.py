@@ -3,11 +3,30 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 STATE_PATH = os.path.join(BASE, "hud_state.json")
 
 _process = {"proc": None}
+
+
+def _atomic_write(data):
+    """Atomik yaz: once tmp dosyaya yaz, sonra os.replace ile degistir."""
+    fd, tmp = tempfile.mkstemp(prefix=".hud_", suffix=".tmp", dir=BASE)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(data, f)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, STATE_PATH)
+    except Exception:
+        try:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+        except OSError as exc:
+            print(f"[hud] gecici dosya silinemedi: {exc}")
+        raise
 
 
 def read_state():
@@ -29,8 +48,7 @@ def write_pos(pos):
     try:
         cur = read_state()
         cur["pos"] = {"x": int(pos.get("x", 0)), "y": int(pos.get("y", 0))}
-        with open(STATE_PATH, "w", encoding="utf-8") as f:
-            json.dump(cur, f)
+        _atomic_write(cur)
     except Exception as exc:
         print(f"[hud] pos yazilamadi: {exc}")
 
@@ -49,8 +67,7 @@ def write_state(state):
             "macro_toggle_ts": float(state.macro_toggle_ts or 0.0),
             "pos": pos,
         }
-        with open(STATE_PATH, "w", encoding="utf-8") as f:
-            json.dump(data, f)
+        _atomic_write(data)
     except Exception as exc:
         print(f"[hud] state yazilamadi: {exc}")
 

@@ -8,8 +8,12 @@ import threading
 from .input import (
     click_mouse,
     hold,
+    key_down,
+    key_up,
+    mouse_down,
     mouse_move,
     mouse_moveXY,
+    mouse_up,
     press_key,
     release_all,
     sleep_ms,
@@ -373,7 +377,7 @@ def lethaldashstyle1():
 def lethaldashstyle2():
     press_key("q")
     with hold("space"):
-        sleep_ms(WAIT_TIMES["wait4"])
+        sleep_ms(WAIT_TIMES["wait5"])
         press_key("shift")
 
 
@@ -383,6 +387,121 @@ def lethaldashstyle3():
         mouse_move(int(S8))
         sleep_ms(WAIT_TIMES["wait11"])
         mouse_move(int(S9))
+
+
+# ---------------------------------------------------- Custom Macro adimlari
+
+def _as_int(value, fallback=0):
+    try:
+        return int(float(str(value).strip()))
+    except (TypeError, ValueError):
+        return fallback
+
+
+def _custom_raw_delta(step):
+    x = abs(_as_int(step.get("raw_x")))
+    y = abs(_as_int(step.get("raw_y")))
+    if step.get("x_dir") == "left":
+        x = -x
+    if step.get("y_dir") == "up":
+        y = -y
+    return x, y
+
+
+def execute_custom_step(step):
+    """Tek bir custom macro adimini calistirir."""
+    if not isinstance(step, dict):
+        return
+    kind = step.get("type")
+    if kind == "keyboard":
+        key = str(step.get("key") or "q").lower()
+        action = step.get("action") or "release"
+        if action == "hold":
+            key_down(key)
+        elif action == "up":
+            key_up(key)
+        else:
+            press_key(key)
+        return
+    if kind == "wait_time":
+        wait = max(0, _as_int(step.get("wait_ms"), 500))
+        if wait > 0:
+            sleep_ms(wait)
+        return
+    if kind != "mouse":
+        return
+    kind = step.get("kind") or "coordinate"
+    if kind == "coordinate":
+        mouse_moveXY(_as_int(step.get("x")), _as_int(step.get("y")))
+        return
+    if kind == "raw":
+        x, y = _custom_raw_delta(step)
+        count = max(1, _as_int(step.get("step"), 1))
+        wait = max(0, _as_int(step.get("step_wait"))) if count > 1 else 0
+        dx = int(round(x / count))
+        dy = int(round(y / count))
+        for _ in range(count):
+            mouse_move(dx, dy)
+            if wait > 0:
+                sleep_ms(wait)
+        return
+    if kind == "click":
+        button = step.get("button")
+        if button not in ("left", "right"):
+            button = "left"
+        action = step.get("click_mode") or "release"
+        if action == "hold":
+            if button == "left":
+                mouse_down()
+            else:
+                mouse_down(button)
+        elif action == "up":
+            if button == "left":
+                mouse_up()
+            else:
+                mouse_up(button)
+        else:
+            click_mouse(button=button)
+
+
+def execute_custom_steps(steps):
+    for step in steps or []:
+        execute_custom_step(step)
+
+
+def run_custom_macro(macro):
+    run_macro(lambda: execute_custom_steps(macro.get("steps")))
+
+
+def execute_custom_hold(macro, stop_event):
+    """Hold modu: tus birakilana kadar adimlari tekrar tekrar calistirir."""
+    steps = macro.get("steps") or []
+    while not stop_event.is_set():
+        execute_custom_steps(steps)
+        if stop_event.wait(0.01):
+            break
+
+
+def run_custom_macro_hold(macro, stop_event):
+    """Hold dongusunu arka planda baslatir; baslatildiysa True doner."""
+    if not _macro_lock.acquire(blocking=False):
+        return False
+
+    def worker():
+        try:
+            execute_custom_hold(macro, stop_event)
+        except Exception as exc:
+            print(f"Makro hatasi: {exc}")
+        finally:
+            try:
+                release_all()
+            except Exception as exc:
+                print(f"Makro temizlik hatasi: {exc}")
+            finally:
+                _macro_lock.release()
+
+    threading.Thread(target=worker, daemon=True).start()
+    return True
 
 
 # ---------------------------------------------------------------- runner
@@ -401,8 +520,12 @@ def run_macro(fn):
         except Exception as exc:
             print(f"Makro hatasi: {exc}")
         finally:
-            release_all()      # hata olsa bile tus basili kalmasin
-            _macro_lock.release()
+            try:
+                release_all()      # hata olsa bile tus basili kalmasin
+            except Exception as exc:
+                print(f"Makro temizlik hatasi: {exc}")
+            finally:
+                _macro_lock.release()
 
     threading.Thread(target=worker, daemon=True).start()
 
