@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+hud_state.json
+*.testbak
+.vscode/
+.superpowers/
+docs/
+.venv/
+pyrightconfig.json
+tests/
