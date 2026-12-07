@@ -7,7 +7,7 @@ from ui.tab_custom_macro import build_custom_macro_cards, build_custom_macro_edi
 
 
 def build(page, state, ctx):
-    # ============================================================ Toast Notification (proper Flet way)
+    # ============================================================ Toast Notification
     toast_container = ft.Container(
         content=ft.Row(
             controls=[
@@ -26,22 +26,17 @@ def build(page, state, ctx):
         visible=False,
         alignment=ft.alignment.bottom_center,
     )
-
-    # Add to page overlay ONCE
     page.overlay.append(toast_container)
 
     def show_toast(msg: str):
-        """Show toast at bottom center, auto-hide after 2.5s."""
         toast_container.content.controls[1].value = msg
         toast_container.visible = True
         toast_container.opacity = 1
         toast_container.update()
 
-        # Use page.run_thread for proper async handling in Flet
         def hide_after():
             import time
             time.sleep(2.5)
-            # Must use page.run_thread or schedule on main thread
             def do_hide():
                 toast_container.opacity = 0
                 toast_container.update()
@@ -49,7 +44,6 @@ def build(page, state, ctx):
                 toast_container.visible = False
                 toast_container.update()
             page.run_thread(do_hide)
-
         page.run_thread(hide_after)
 
     def snack(msg: str):
@@ -108,14 +102,15 @@ def build(page, state, ctx):
         )
         open_dialog(dlg)
 
-    # ============================================================ Shared Pane Builder
-    # Both panes use IDENTICAL structure for perfect symmetry
+    # ============================================================ Constants (identical for both panes)
     LIST_WIDTH = 240
     LIST_ITEM_HEIGHT = 34
     BUTTON_HEIGHT = 40
     FIELD_HEIGHT = 44
     BUTTON_BORDER_RADIUS = 8
+    ACTION_BUTTON_WIDTH = 100  # Apply, Replace, Delete each
 
+    # ============================================================ Shared Pane Builder
     def make_pane(
         title: str,
         name_field_hint: str,
@@ -133,7 +128,7 @@ def build(page, state, ctx):
     ):
         """Build a symmetric pane (left or right)."""
 
-        # Name field - width will be set dynamically to match buttons row
+        # Name field - TOP ROW, full width
         name_field = ft.TextField(
             label="Config Name",
             hint_text=name_field_hint,
@@ -143,18 +138,18 @@ def build(page, state, ctx):
             border_color=theme.FIELD_BORDER,
             bgcolor=theme.FIELD_BG,
             content_padding=ft.padding.symmetric(horizontal=12, vertical=10),
+            expand=True,
         )
 
         def clear_hint(e):
             if name_field.hint_text:
                 name_field.hint_text = ""
                 name_field.update()
-
         name_field.on_focus = clear_hint
 
         selected = {"name": None}
 
-        # Config list
+        # Config list - FIXED HEIGHT, expands to fill available space
         config_list = ft.Column(
             controls=[],
             spacing=4,
@@ -183,7 +178,7 @@ def build(page, state, ctx):
                     ],
                     spacing=8,
                 ),
-                width=LIST_WIDTH - 24,  # account for padding
+                width=LIST_WIDTH - 24,
                 height=LIST_ITEM_HEIGHT,
                 padding=ft.padding.only(left=10),
                 border_radius=4,
@@ -196,7 +191,6 @@ def build(page, state, ctx):
             def on_hover(e, c=item):
                 c.bgcolor = "#2E2E2E" if e.data == "true" else ("#232323" if c.data else None)
                 theme.safe_update(c)
-
             item.on_hover = on_hover
             return item
 
@@ -212,13 +206,13 @@ def build(page, state, ctx):
             refresh_list()
             list_picker(name)
 
-        # Buttons
+        # Buttons row: Save New Config + Refresh (same height as name field)
         save_btn = ft.ElevatedButton(
             text="Save New Config",
             icon="save",
             bgcolor=theme.ACCENT,
             color="#0D0D0A",
-            height=BUTTON_HEIGHT,
+            height=FIELD_HEIGHT,
             style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=BUTTON_BORDER_RADIUS)),
             on_click=on_save_new_click,
         )
@@ -226,7 +220,7 @@ def build(page, state, ctx):
         refresh_btn = ft.ElevatedButton(
             text="Refresh",
             icon="refresh",
-            height=BUTTON_HEIGHT,
+            height=FIELD_HEIGHT,
             style=ft.ButtonStyle(
                 shape=ft.RoundedRectangleBorder(radius=BUTTON_BORDER_RADIUS),
                 bgcolor="#1E1E1E",
@@ -235,10 +229,12 @@ def build(page, state, ctx):
             on_click=lambda e: refresh_list(),
         )
 
+        # Action buttons: Apply, Replace, Delete
         apply_btn = ft.ElevatedButton(
             text="Apply",
             icon="check",
             height=BUTTON_HEIGHT,
+            width=ACTION_BUTTON_WIDTH,
             style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=BUTTON_BORDER_RADIUS)),
             on_click=on_apply_click,
         )
@@ -247,6 +243,7 @@ def build(page, state, ctx):
             text="Replace",
             icon="save",
             height=BUTTON_HEIGHT,
+            width=ACTION_BUTTON_WIDTH,
             style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=BUTTON_BORDER_RADIUS)),
             on_click=on_replace_click,
         )
@@ -255,29 +252,28 @@ def build(page, state, ctx):
             text="Delete",
             icon="delete",
             height=BUTTON_HEIGHT,
+            width=ACTION_BUTTON_WIDTH,
             style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=BUTTON_BORDER_RADIUS)),
             on_click=on_delete_click,
         )
 
-        # Calculate name field width to match Save + Refresh buttons combined
-        # We'll set it after buttons are created by measuring or using fixed width
-        # Save btn ~160px + 8 spacing + Refresh btn ~100px = ~268px
-        NAME_FIELD_WIDTH = 268
+        # Layout:
+        # Row 1: Name field (full width)
+        # Row 2: [Save New Config] [Refresh] - side by side
+        # Row 3: List (EXPANDS to fill)
+        # Row 4: [Apply] [Replace] [Delete] - side by side
+        # Row 5: Extra content (cards/editor for right pane)
 
-        name_field.width = NAME_FIELD_WIDTH
-
-        # Top row: Name field + [Save New Config] [Refresh] side by side
         top_row = ft.Row(
-            controls=[
-                ft.Container(content=name_field, expand=True),
-                save_btn,
-                refresh_btn,
-            ],
+            controls=[name_field],
             spacing=8,
-            vertical_alignment=ft.CrossAxisAlignment.START,
         )
 
-        # List box
+        button_row = ft.Row(
+            controls=[save_btn, refresh_btn],
+            spacing=8,
+        )
+
         list_box = ft.Container(
             content=config_list,
             width=LIST_WIDTH,
@@ -288,17 +284,16 @@ def build(page, state, ctx):
             border_radius=6,
         )
 
-        # Bottom action buttons row
         bottom_buttons = ft.Row(
             controls=[apply_btn, replace_btn, delete_btn],
             spacing=8,
         )
 
-        # Build column content
         content_controls = [
             ft.Text(title, size=20, weight=ft.FontWeight.BOLD),
             ft.Divider(height=10, color="#2A2A2A"),
             top_row,
+            button_row,
             list_box,
             bottom_buttons,
         ]
@@ -317,7 +312,6 @@ def build(page, state, ctx):
             padding=15,
         )
 
-        # Return pane and callbacks for external use
         return {
             "pane": pane,
             "refresh_list": refresh_list,
@@ -328,7 +322,7 @@ def build(page, state, ctx):
 
     # ============================================================ LEFT PANE: Full Configs
     def left_list_picker(name):
-        pass  # No extra action needed
+        pass
 
     def left_on_save_new(e):
         raw = (left["name_field"].value or "").strip()
@@ -407,13 +401,11 @@ def build(page, state, ctx):
         on_replace_click=left_on_replace,
         on_delete_click=left_on_delete,
         on_save_new_click=left_on_save_new,
+        extra_bottom_content=None,
     )
-
-    # Initial refresh
     left["refresh_list"]()
 
     # ============================================================ RIGHT PANE: Custom Macro Configs
-    # Mutable holder for custom_macros list (shared between card grid and editor)
     custom_macros_holder = {"list": []}
     right_cards_container = ft.Container(content=ft.Column([]), expand=True, visible=False)
     right_editor_container = ft.Container(content=ft.Column([]), expand=True, visible=False)
@@ -535,7 +527,6 @@ def build(page, state, ctx):
             expand=True,
         ),
     )
-
     right["refresh_list"]()
 
     # ============================================================ Right Pane: Card Grid & Editor
