@@ -14,6 +14,7 @@ from ui import theme
 from ui import (
     tab_backdash,
     tab_config,
+    tab_custom_macro,
     tab_general,
     tab_hit_x_jump,
     tab_lethal,
@@ -33,6 +34,7 @@ _TABS = {
     "side_front_dash": tab_side_front_dash.build,
     "hit_x_jump": tab_hit_x_jump.build,
     "backdash": tab_backdash.build,
+    "custom_macro": tab_custom_macro.build,
 }
 
 
@@ -218,6 +220,7 @@ def main(page: ft.Page):
         make_tab_button("side_front_dash", "Side Front Dash"),
         make_tab_button("hit_x_jump", "Hit x Jump"),
         make_tab_button("backdash", "Backdash Cancel"),
+        make_tab_button("custom_macro", "Custom Macro"),
     ]
 
     tab_buttons_container = ft.Column(controls=tab_buttons, spacing=4)
