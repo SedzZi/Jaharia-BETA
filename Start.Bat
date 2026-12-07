@@ -1,86 +1,98 @@
 @echo off
-setlocal EnableExtensions
+setlocal EnableDelayedExpansion
+title Jaharia Starter
 cd /d "%~dp0"
+color 0B
+cls
+echo.
+echo      +--------------------------------------+
+echo      ^|                                      ^|
+echo      ^|           J A H A R I A              ^|
+echo      ^|           Macro Starter              ^|
+echo      ^|                                      ^|
+echo      +--------------------------------------+
+echo.
+timeout /t 1 /nobreak >nul
 
-set "APP_DIR=%~dp0Macro File"
-set "VENV_DIR=%~dp0.venv"
-set "VENV_PY=%VENV_DIR%\Scripts\python.exe"
-set "VENV_PYW=%VENV_DIR%\Scripts\pythonw.exe"
-set "LOCAL_PY=%LOCALAPPDATA%\Programs\Python\Python312\python.exe"
-
-if not exist "%APP_DIR%\macro_gui.py" (
-    echo [ERROR] "Macro File\macro_gui.py" was not found.
-    pause
-    exit /b 1
+rem ---------------------------------------------------- [1/4] Python
+echo  [1/4] Checking Python...
+set "PY="
+python --version >nul 2>&1 && set "PY=python"
+if not defined PY (
+    py --version >nul 2>&1 && set "PY=py"
 )
-
-if not exist "%VENV_PY%" goto :create_venv
-goto :check_deps
-
-:create_venv
-echo [1/3] Checking for Python 3.12...
-set "BOOT_PY="
-
-where py >nul 2>nul
-if not errorlevel 1 (
-    py -3.12 -c "import sys" >nul 2>nul
-    if not errorlevel 1 set "BOOT_PY=py -3.12"
+if not defined PY (
+    echo        [X] Python not found.
+    echo        Install Python from python.org and check "Add to PATH" during setup.
+    goto :fail
 )
-if not defined BOOT_PY (
-    where python >nul 2>nul
-    if not errorlevel 1 (
-        python -c "import sys; raise SystemExit(0 if sys.version_info[:2] == (3, 12) else 1)" >nul 2>nul
-        if not errorlevel 1 set "BOOT_PY=python"
-    )
-)
-if not defined BOOT_PY if exist "%LOCAL_PY%" set "BOOT_PY=%LOCAL_PY%"
+for /f "tokens=*" %%v in ('%PY% --version 2^>^&1') do set "PYVER=%%v"
+echo        [OK] !PYVER!
+timeout /t 1 /nobreak >nul
 
-if not defined BOOT_PY (
-    echo Python 3.12 was not found. Installing...
-    where winget >nul 2>nul
+rem ---------------------------------------------------- [2/4] Packages
+echo  [2/4] Checking required packages...
+for %%P in (flet keyboard) do (
+    %PY% -c "import %%P" >nul 2>&1
     if errorlevel 1 (
-        echo [ERROR] winget was not found. Please install Python 3.12.10 manually:
-        echo https://www.python.org/downloads/release/python-31210/
-        pause
-        exit /b 1
-    )
-    winget install -e --id Python.Python.3.12 --version 3.12.10 --accept-package-agreements --accept-source-agreements
-    if exist "%LOCAL_PY%" set "BOOT_PY=%LOCAL_PY%"
-)
-
-if not defined BOOT_PY (
-    echo [ERROR] Python 3.12 could not be installed.
-    pause
-    exit /b 1
-)
-
-echo [2/3] Creating the virtual environment...
-%BOOT_PY% -m venv "%VENV_DIR%"
-if errorlevel 1 (
-    echo [ERROR] The virtual environment could not be created.
-    pause
-    exit /b 1
-)
-
-:check_deps
-echo [3/3] Checking dependencies...
-"%VENV_PY%" -c "import importlib.metadata as m, flet, keyboard; raise SystemExit(0 if m.version('flet') == '0.28.3' else 1)" >nul 2>nul
-if errorlevel 1 (
-    echo Installing Flet and keyboard...
-    "%VENV_PY%" -m pip install --upgrade pip
-    "%VENV_PY%" -m pip install "flet==0.28.3" keyboard
-    if errorlevel 1 (
-        echo [ERROR] Dependencies could not be installed.
-        pause
-        exit /b 1
+        echo        [..] %%P missing, installing...
+        %PY% -m pip install %%P --quiet --disable-pip-version-check
+        %PY% -c "import %%P" >nul 2>&1
+        if errorlevel 1 (
+            echo        [X] Failed to install %%P. Check your internet connection.
+            goto :fail
+        )
+        echo        [OK] %%P installed
+    ) else (
+        echo        [OK] %%P ready
     )
 )
+timeout /t 1 /nobreak >nul
 
-if /i "%~1"=="--check" (
-    echo Check completed. Jaharia was not started.
-    exit /b 0
+rem ---------------------------------------------------- [3/4] Files
+echo  [3/4] Checking files...
+if not exist "launcher.py" (
+    echo        [X] launcher.py not found.
+    goto :fail
 )
+echo        [OK] launcher.py
+set "FOUND="
+if exist "macro_gui.py" set "FOUND=1"
+if not defined FOUND (
+    for /d %%D in (*) do (
+        if exist "%%D\macro_gui.py" set "FOUND=1"
+    )
+)
+if not defined FOUND (
+    echo        [X] macro_gui.py not found.
+    goto :fail
+)
+echo        [OK] macro_gui.py
+timeout /t 1 /nobreak >nul
 
-echo Starting Jaharia...
-start "" /D "%APP_DIR%" "%VENV_PYW%" "%APP_DIR%\macro_gui.py"
+rem ---------------------------------------------------- [4/4] Launch
+echo  [4/4] Preparing...
+echo.
+echo      All set!
+echo.
+echo      Starting...
+timeout /t 1 /nobreak >nul
+
+rem Use pythonw (if available) so no console window stays open
+where pythonw >nul 2>&1
+if %errorlevel%==0 (
+    start "" pythonw launcher.py
+) else (
+    start "" %PY% launcher.py
+)
+timeout /t 2 /nobreak >nul
 exit /b 0
+
+:fail
+color 0C
+echo.
+echo      Startup failed.
+echo.
+echo      Press any key to close...
+pause >nul
+exit /b 1

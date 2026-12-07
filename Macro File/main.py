@@ -59,7 +59,7 @@ def apply_config(state, cfg):
 
 
 def main(page: ft.Page):
-    page.title = "Jaharia"
+    page.title = "Jaharia BETA"
     page.bgcolor = "#0D0D0D"
     page.window.title_bar_hidden = True
     page.window.title_bar_height = 0
@@ -285,7 +285,7 @@ def main(page: ft.Page):
                     controls=[
                         ft.Container(width=12),
                         ft.Text(
-                            "Jaharia",
+                            "Jaharia BETA",
                             size=15,
                             weight=ft.FontWeight.BOLD,
                             color=theme.TEXT,
