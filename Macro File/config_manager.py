@@ -67,3 +67,56 @@ def delete_config(name):
     path = config_path(name)
     if os.path.exists(path):
         os.remove(path)
+
+
+# ------------------------------------------------------------ custom configs
+CUSTOM_CFG_DIR = os.path.join(CFG_DIR, "custom")
+
+
+def ensure_custom_dir():
+    os.makedirs(CUSTOM_CFG_DIR, exist_ok=True)
+
+
+def list_custom_configs():
+    ensure_custom_dir()
+    return [f[:-5] for f in sorted(os.listdir(CUSTOM_CFG_DIR)) if f.endswith(".json")]
+
+
+def custom_config_path(name):
+    return os.path.join(CUSTOM_CFG_DIR, sanitize_name(name) + ".json")
+
+
+def custom_config_exists(name):
+    return os.path.exists(custom_config_path(name))
+
+
+def save_custom_config(name, data):
+    """Atomik yaz: once tmp dosyaya yaz, sonra os.replace ile degistir."""
+    ensure_custom_dir()
+    path = custom_config_path(name)
+    fd, tmp = tempfile.mkstemp(prefix=".cfg_", suffix=".tmp", dir=CUSTOM_CFG_DIR)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2, ensure_ascii=False)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+    except Exception:
+        try:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+        except OSError as exc:
+            print(f"[config] gecici dosya silinemedi: {exc}")
+        raise
+    return path
+
+
+def load_custom_config(name):
+    with open(custom_config_path(name), encoding="utf-8") as f:
+        return json.load(f)
+
+
+def delete_custom_config(name):
+    path = custom_config_path(name)
+    if os.path.exists(path):
+        os.remove(path)
