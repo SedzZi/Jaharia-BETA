@@ -14,6 +14,7 @@ from ui import theme
 from ui import (
     tab_backdash,
     tab_config,
+    tab_custom_macro,
     tab_general,
     tab_hit_x_jump,
     tab_lethal,
@@ -33,6 +34,7 @@ _TABS = {
     "side_front_dash": tab_side_front_dash.build,
     "hit_x_jump": tab_hit_x_jump.build,
     "backdash": tab_backdash.build,
+    "custom_macro": tab_custom_macro.build,
 }
 
 
@@ -77,6 +79,7 @@ def main(page: ft.Page):
 
     state = AppState()
     state.set_sensitivity(state.roblox_sensitivity)
+    page.app_state = state
 
     def snack(msg):
         bar = ft.SnackBar(ft.Text(msg))
@@ -97,11 +100,17 @@ def main(page: ft.Page):
 
     hotkeys = HotkeyManager(state, refresh_hud)
     hotkeys.start()
+    page.hotkey_manager = hotkeys
     atexit.register(hud_bridge.stop_process)
 
     def do_apply(cfg):
         apply_config(state, cfg)
         snack("Config applied")
+
+    tab_hooks = {}
+
+    def set_tab_hooks(name, on_show=None, on_hide=None):
+        tab_hooks[name] = {"show": on_show, "hide": on_hide}
 
     ctx = SimpleNamespace(
         refresh_hud=refresh_hud,
@@ -111,6 +120,7 @@ def main(page: ft.Page):
         cancel_capture=hotkeys.cancel_capture,
         safe_update=theme.safe_update,
         snack=snack,
+        set_tab_hooks=set_tab_hooks,
     )
 
     built = {}
@@ -135,7 +145,6 @@ def main(page: ft.Page):
         padding=ft.padding.only(left=30, right=30, top=15, bottom=30),
         # TEST: arka plan gorseli gorunsun diye yari seffaf panel.
         bgcolor=ft.Colors.with_opacity(0.78, "#151515"),
-        animate=ft.Animation(250, ft.AnimationCurve.EASE_OUT),
         opacity=0,
         animate_opacity=ft.Animation(400, ft.AnimationCurve.EASE_OUT),
         border_radius=6,
@@ -146,6 +155,9 @@ def main(page: ft.Page):
 
     def switch_tab(e):
         tab_name = e.control.data
+        old_hook = tab_hooks.get(_active_tab["name"], {}).get("hide")
+        if old_hook is not None:
+            old_hook()
         _active_tab["name"] = tab_name
         for btn in tab_buttons:
             is_active = btn.data == tab_name
@@ -158,6 +170,14 @@ def main(page: ft.Page):
         tab_buttons_container.update()
 
         content_switcher.content = get_tab(tab_name)
+                # Config sekmesi kenarlara daha yakın dursun (sol-sağ liste boşlukları eşit)
+        if tab_name == "config":
+            content_area.padding = ft.padding.only(left=5, right=5, top=15, bottom=30)
+        else:
+            content_area.padding = ft.padding.only(left=30, right=30, top=15, bottom=30)
+        new_hook = tab_hooks.get(tab_name, {}).get("show")
+        if new_hook is not None:
+            new_hook()
         content_area.update()
 
     def make_tab_button(name, label):
@@ -218,6 +238,7 @@ def main(page: ft.Page):
         make_tab_button("side_front_dash", "Side Front Dash"),
         make_tab_button("hit_x_jump", "Hit x Jump"),
         make_tab_button("backdash", "Backdash Cancel"),
+        make_tab_button("custom_macro", "Custom Macro"),
     ]
 
     tab_buttons_container = ft.Column(controls=tab_buttons, spacing=4)
