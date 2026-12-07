@@ -218,14 +218,14 @@ def build(page, state, ctx):
     left_pane = ft.Container(
         content=ft.Column(
             controls=[
-                ft.Text("Full Configs", size=20, weight=ft.FontWeight.BOLD),
+                theme.page_title("Full Configs"),
                 ft.Divider(height=8, color="#2A2A2A"),
                 ft.Row([left_name], spacing=6),
                 left_top_btns,
                 left_list_box,
                 left_bottom_btns,
-            ], spacing=8, expand=True, horizontal_alignment=ft.CrossAxisAlignment.START,
-        ), expand=1, padding=15,
+            ], spacing=8, expand=True,
+        ), expand=1, padding=0, alignment=ft.alignment.top_left,
     )
 
     # ============================================================ RIGHT PANE: Custom Macro Configs (list only, no cards/editor)
@@ -302,14 +302,14 @@ def build(page, state, ctx):
     right_pane = ft.Container(
         content=ft.Column(
             controls=[
-                ft.Text("Custom Macro Configs", size=20, weight=ft.FontWeight.BOLD),
+                theme.page_title("Custom Macro Configs"),
                 ft.Divider(height=8, color="#2A2A2A"),
                 ft.Row([right_name], spacing=6),
                 right_top_btns,
                 right_list_box,
                 right_bottom_btns,
-            ], spacing=8, expand=True, horizontal_alignment=ft.CrossAxisAlignment.START,
-        ), expand=1, padding=15,
+            ], spacing=8, expand=True,
+        ), expand=1, padding=0, alignment=ft.alignment.top_left,
     )
 
     # ============================================================ SPLIT PANE
