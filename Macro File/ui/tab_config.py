@@ -7,19 +7,64 @@ from ui.tab_custom_macro import build_custom_macro_cards, build_custom_macro_edi
 
 
 def build(page, state, ctx):
+    # ============================================================ Custom SnackBar (toast)
+    # A custom overlay toast: centered bottom, rounded, semi-transparent black, green text
+    toast_holder = {"container": None, "hide_timer": None}
+
+    def show_toast(msg):
+        # Cancel any existing hide timer
+        if toast_holder["hide_timer"]:
+            toast_holder["hide_timer"].cancel()
+
+        # Create toast container if not exists
+        if toast_holder["container"] is None:
+            toast_holder["container"] = ft.Container(
+                content=ft.Row(
+                    controls=[
+                        ft.Icon("check_circle", size=18, color=theme.ACCENT),
+                        ft.Text(msg, size=13, color=theme.ACCENT, weight=ft.FontWeight.W_500),
+                    ],
+                    spacing=8,
+                    alignment=ft.MainAxisAlignment.CENTER,
+                ),
+                padding=ft.padding.symmetric(horizontal=20, vertical=12),
+                bgcolor=ft.Colors.with_opacity(0.92, "#0D0D0D"),
+                border=ft.border.all(1, ft.Colors.with_opacity(0.3, theme.ACCENT)),
+                border_radius=10,
+                animate_opacity=ft.Animation(200, ft.AnimationCurve.EASE_OUT),
+                opacity=0,
+                visible=False,
+            )
+            # Add to page overlay
+            page.overlay.append(toast_holder["container"])
+
+        toast = toast_holder["container"]
+        toast.content.controls[1].value = msg
+        toast.visible = True
+        toast.opacity = 1
+        theme.safe_update(toast)
+
+        # Auto-hide after 2.5 seconds
+        import threading
+        def hide_after():
+            import time
+            time.sleep(2.5)
+            if toast_holder["container"] is not None:
+                toast_holder["container"].opacity = 0
+                theme.safe_update(toast_holder["container"])
+                # Hide after fade out
+                time.sleep(0.25)
+                if toast_holder["container"] is not None:
+                    toast_holder["container"].visible = False
+                    theme.safe_update(toast_holder["container"])
+
+        timer = threading.Thread(target=hide_after, daemon=True)
+        timer.start()
+        toast_holder["hide_timer"] = timer
+
+    # Replace the old snack function
     def snack(msg):
-        bar = ft.SnackBar(ft.Text(msg))
-        try:
-            if hasattr(page, "show_snack_bar"):
-                page.show_snack_bar(bar)
-            elif hasattr(page, "open"):
-                page.open(bar)
-            else:
-                page.overlay.append(bar)
-                bar.open = True
-                page.update()
-        except Exception as exc:
-            print(f"[config] snack gosterilemedi: {exc}")
+        show_toast(msg)
 
     def open_dialog(dlg):
         if hasattr(page, "open"):
@@ -221,23 +266,27 @@ def build(page, state, ctx):
             controls=[
                 ft.Text("Full Configs", size=20, weight=ft.FontWeight.BOLD),
                 ft.Divider(height=10, color="#2A2A2A"),
-                ft.Container(
-                    content=ft.Column([
-                        left_name_field,
-                        ft.ElevatedButton(text="Save New Config", icon="save",
-                                          bgcolor=theme.ACCENT, color="#0D0D0A",
-                                          on_click=left_save_new),
-                    ], spacing=8),
-                ),
-                ft.Divider(height=10, color="#2A2A2A"),
-                ft.Text("Saved Configs", size=14, color=theme.MUTED),
-                left_list_box,
-                ft.Divider(height=10, color="#2A2A2A"),
                 ft.Row([
-                    ft.ElevatedButton(text="Apply", icon="check", on_click=left_apply),
-                    ft.ElevatedButton(text="Replace", icon="save", on_click=left_replace),
-                    ft.ElevatedButton(text="Delete", icon="delete", on_click=left_delete),
-                    ft.ElevatedButton(text="Refresh", icon="refresh", on_click=lambda e: left_refresh()),
+                    ft.Container(
+                        content=ft.Column([
+                            left_name_field,
+                            ft.ElevatedButton(text="Save New Config", icon="save",
+                                              bgcolor=theme.ACCENT, color="#0D0D0A",
+                                              on_click=left_save_new),
+                        ], spacing=8),
+                        expand=True,
+                    ),
+                    ft.ElevatedButton(text="Refresh", icon="refresh", on_click=lambda e: left_refresh(),
+                                      style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8))),
+                ], spacing=8, vertical_alignment=ft.CrossAxisAlignment.START),
+                left_list_box,
+                ft.Row([
+                    ft.ElevatedButton(text="Apply", icon="check", on_click=left_apply,
+                                      style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8))),
+                    ft.ElevatedButton(text="Replace", icon="save", on_click=left_replace,
+                                      style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8))),
+                    ft.ElevatedButton(text="Delete", icon="delete", on_click=left_delete,
+                                      style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8))),
                 ], spacing=8),
             ],
             spacing=10,
@@ -525,26 +574,28 @@ def build(page, state, ctx):
             controls=[
                 ft.Text("Custom Macro Configs", size=20, weight=ft.FontWeight.BOLD),
                 ft.Divider(height=10, color="#2A2A2A"),
-                ft.Container(
-                    content=ft.Column([
-                        right_name_field,
-                        ft.ElevatedButton(text="Save New Config", icon="save",
-                                          bgcolor=theme.ACCENT, color="#0D0D0A",
-                                          on_click=right_save_new),
-                    ], spacing=8),
-                ),
-                ft.Divider(height=10, color="#2A2A2A"),
-                ft.Text("Saved Custom Macro Configs", size=14, color=theme.MUTED),
-                right_list_box,
-                ft.Divider(height=10, color="#2A2A2A"),
                 ft.Row([
-                    ft.ElevatedButton(text="Apply", icon="check", on_click=right_apply),
-                    ft.ElevatedButton(text="Replace", icon="save", on_click=right_replace),
-                    ft.ElevatedButton(text="Delete", icon="delete", on_click=right_delete),
-                    ft.ElevatedButton(text="Refresh", icon="refresh", on_click=lambda e: right_refresh()),
+                    ft.Container(
+                        content=ft.Column([
+                            right_name_field,
+                            ft.ElevatedButton(text="Save New Config", icon="save",
+                                              bgcolor=theme.ACCENT, color="#0D0D0A",
+                                              on_click=right_save_new),
+                        ], spacing=8),
+                        expand=True,
+                    ),
+                    ft.ElevatedButton(text="Refresh", icon="refresh", on_click=lambda e: right_refresh(),
+                                      style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8))),
+                ], spacing=8, vertical_alignment=ft.CrossAxisAlignment.START),
+                right_list_box,
+                ft.Row([
+                    ft.ElevatedButton(text="Apply", icon="check", on_click=right_apply,
+                                      style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8))),
+                    ft.ElevatedButton(text="Replace", icon="save", on_click=right_replace,
+                                      style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8))),
+                    ft.ElevatedButton(text="Delete", icon="delete", on_click=right_delete,
+                                      style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8))),
                 ], spacing=8),
-                ft.Divider(height=10, color="#2A2A2A"),
-                ft.Text("Custom Macros in Selected Config", size=14, color=theme.MUTED),
                 right_cards_container,
                 right_editor_container,
             ],
@@ -566,15 +617,27 @@ def build(page, state, ctx):
     if register is not None:
         register("config", on_show=refresh_both)
 
-    return ft.Container(
-        content=ft.Row(
-            controls=[
-                left_pane,
-                ft.VerticalDivider(width=1, color="#2A2A2A"),
-                right_pane,
-            ],
+    # Wrap the split pane in a Stack to overlay the toast at bottom center
+    split_pane = ft.Row(
+        controls=[
+            left_pane,
+            ft.VerticalDivider(width=1, color="#2A2A2A"),
+            right_pane,
+        ],
+        expand=True,
+        spacing=0,
+    )
+
+    toast_container = ft.Container(
+        content=ft.Column(
+            controls=[split_pane],
             expand=True,
-            spacing=0,
         ),
         expand=True,
     )
+
+    # Add toast to overlay
+    if toast_holder["container"] is not None:
+        page.overlay.append(toast_holder["container"])
+
+    return toast_container
