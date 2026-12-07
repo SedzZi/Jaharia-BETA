@@ -306,7 +306,7 @@ if hit_btn:
           str([f.value for f in fields]))
     check("Hit x Jump preview hizali", preview_aligned(root))
     check("Hit x Jump preview adimlari var",
-          has_text(root, "Hold Mouse Left") and has_text(root, "Space"))
+          has_text(root, "Click") and has_text(root, "Space"))
 
 print("\n" + "=" * 46)
 if FAILED:

@@ -548,7 +548,7 @@ def roblox_sensitivity_calculator(sens_value):
     # Referans degerler (burayi elle duzenle)
     r1 = -12
     r2 = 36
-    r3 = -18
+    r3 = -14
     r4 = 360
     r5 = -100
     r6 = 200

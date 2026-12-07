@@ -219,7 +219,7 @@ def build(page, state, ctx):
     left_pane = ft.Container(
         content=ft.Column(
             controls=[
-                ft.Text("Full Configs", size=20, weight=ft.FontWeight.BOLD),
+                ft.Text("Configs", size=20, weight=ft.FontWeight.BOLD),
                 ft.Divider(height=8, color="#2A2A2A"),
                 ft.Row([left_name], spacing=6),
                 left_top_btns,

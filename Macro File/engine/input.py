@@ -42,10 +42,17 @@ INPUT_KEYBOARD = 1
 MOUSEEVENTF_MOVE = 0x0001
 MOUSEEVENTF_LEFTDOWN = 0x0002
 MOUSEEVENTF_LEFTUP = 0x0004
+MOUSEEVENTF_RIGHTDOWN = 0x0008
+MOUSEEVENTF_RIGHTUP = 0x0010
 MOUSEEVENTF_ABSOLUTE = 0x8000     # dx/dy mutlak koordinat (0..65535)
 MOUSEEVENTF_VIRTUALDESK = 0x4000  # koordinatlar tum monitorleri kapsayan sanal masaustune gore
 KEYEVENTF_KEYUP = 0x0002
 KEYEVENTF_SCANCODE = 0x0008
+
+_MOUSE_BUTTONS = {
+    "left": (MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP),
+    "right": (MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP),
+}
 
 SCAN_CODES = {
     "q": 0x10, "w": 0x11, "e": 0x12, "r": 0x13, "a": 0x1E,
@@ -202,34 +209,49 @@ def key_up(name: str):
 
 
 def release_all():
-    """Acil durum: basili kalmis tum tuslari VE sol tiki birakir."""
+    """Acil durum: basili kalmis tum tuslari VE fare tuslarini birakir."""
     with _held_lock:
         items = list(_held)
         _held.clear()
     for item in items:
-        if item == "mouse_left":
-            mouse_up()
-        else:
-            _key(item, up=True)
+        try:
+            if isinstance(item, str) and item.startswith("mouse_"):
+                button = item[len("mouse_"):]
+                if button == "left":
+                    mouse_up()
+                else:
+                    mouse_up(button)
+            else:
+                _key(item, up=True)
+        except Exception as exc:
+            print(f"[input] release hatasi ({item!r}): {exc}")
 
 
 @contextmanager
 def hold(*names: str):
     """with hold('a'): ... blok icinde 'a' basili kalir, cikista birakilir.
-    Sol tik icin: with hold('mouse_left'): ..."""
+    Fare icin: with hold('mouse_left'): ... / hold('mouse_right')"""
     pressed = []
     try:
         for n in names:
-            if n.lower() == "mouse_left":
-                mouse_down()
+            if n.lower() in ("mouse_left", "mouse_right"):
+                button = n.lower()[len("mouse_"):]
+                if button == "left":
+                    mouse_down()
+                else:
+                    mouse_down(button)
             else:
                 key_down(n)
             pressed.append(n)
         yield
     finally:
         for n in reversed(pressed):
-            if n.lower() == "mouse_left":
-                mouse_up()
+            if n.lower() in ("mouse_left", "mouse_right"):
+                button = n.lower()[len("mouse_"):]
+                if button == "left":
+                    mouse_up()
+                else:
+                    mouse_up(button)
             else:
                 key_up(n)
 
@@ -241,26 +263,37 @@ def press_key(name: str, hold_ms: float = 20):
     key_up(name)
 
 
-# -------------------------------------------------- fare sol tik
+# -------------------------------------------------- fare tik (sol/sag)
 
-def mouse_down():
-    """Sol tiki basili birakir. mouse_up cagrilana kadar basili kalir."""
+def _button_flags(button):
+    return _MOUSE_BUTTONS.get(str(button).lower(), _MOUSE_BUTTONS["left"])
+
+
+def mouse_down(button: str = "left"):
+    """Tiki basili birakir. mouse_up cagrilana kadar basili kalir."""
+    down, _ = _button_flags(button)
     _send(INPUT(type=INPUT_MOUSE,
-                u=_UNION(mi=MOUSEINPUT(0, 0, 0, MOUSEEVENTF_LEFTDOWN, 0, 0))))
+                u=_UNION(mi=MOUSEINPUT(0, 0, 0, down, 0, 0))))
     with _held_lock:
-        _held.add("mouse_left")
+        _held.add(f"mouse_{str(button).lower()}")
 
 
-def mouse_up():
-    """Basili sol tiki birakir."""
+def mouse_up(button: str = "left"):
+    """Basili tiki birakir."""
+    _, up = _button_flags(button)
     _send(INPUT(type=INPUT_MOUSE,
-                u=_UNION(mi=MOUSEINPUT(0, 0, 0, MOUSEEVENTF_LEFTUP, 0, 0))))
+                u=_UNION(mi=MOUSEINPUT(0, 0, 0, up, 0, 0))))
     with _held_lock:
-        _held.discard("mouse_left")
+        _held.discard(f"mouse_{str(button).lower()}")
 
 
-def click_mouse(hold_ms: float = 20):
-    """Duz sol tik: bas + bekle + birak (press_key'in fare karsiligi)."""
-    mouse_down()
-    sleep_ms(max(hold_ms, 15))
-    mouse_up()
+def click_mouse(hold_ms: float = 20, button: str = "left"):
+    """Duz tik: bas + bekle + birak (press_key'in fare karsiligi)."""
+    if button == "left":
+        mouse_down()
+        sleep_ms(max(hold_ms, 15))
+        mouse_up()
+    else:
+        mouse_down(button)
+        sleep_ms(max(hold_ms, 15))
+        mouse_up(button)
