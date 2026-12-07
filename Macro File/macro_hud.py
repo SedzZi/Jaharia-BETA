@@ -13,6 +13,7 @@ import json
 import os
 import threading
 import time
+import tempfile
 from ctypes import wintypes
 
 import tkinter as tk
@@ -22,15 +23,37 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 STATE_PATH = os.path.join(BASE, "hud_state.json")
 
 
-def write_pos(x, y):
-    # Konumu state dosyasına gömer (diğer anahtarları koruyarak)
-    with _state_lock:
-        state["pos"] = {"x": int(x), "y": int(y)}
+def _atomic_write(data):
+    """Atomik yaz: once tmp dosyaya yaz, sonra os.replace ile degistir."""
+    fd, tmp = tempfile.mkstemp(prefix=".hud_", suffix=".tmp", dir=BASE)
     try:
-        with _state_lock:
-            data = dict(state)
-        with open(STATE_PATH, "w", encoding="utf-8") as f:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(data, f)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, STATE_PATH)
+    except Exception:
+        try:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def write_pos(x, y):
+    # Konumu state dosyasına gömer (diğer anahtarları koruyarak, atomik yaz)
+    try:
+        # Mevcut dosyayı oku
+        try:
+            with open(STATE_PATH, encoding="utf-8") as f:
+                data = json.load(f)
+        except Exception:
+            data = {}
+        # Sadece pos anahtarını güncelle
+        data["pos"] = {"x": int(x), "y": int(y)}
+        # Atomik yaz
+        _atomic_write(data)
     except Exception:
         pass
 
