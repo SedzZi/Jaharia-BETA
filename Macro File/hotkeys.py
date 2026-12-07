@@ -3,6 +3,7 @@
 Tek bir keyboard.hook dinleyicisi kurulur; hangi makronun calacagi AppState'ten
 okunur. Boylece sekmeler kurulmasa da dinleyiciler acilistan itibaren aktiftir.
 """
+import threading
 import time
 
 import keyboard
@@ -52,6 +53,8 @@ class HotkeyManager:
         self._down_keys = set()
         self._capture_owner = None
         self._capture_done = None
+        self._capture_target = None
+        self._hold_stops = {}
         self._started = False
 
     # ------------------------------------------------------------- yasam dongusu
@@ -71,6 +74,7 @@ class HotkeyManager:
         if not name:
             return
         if etype == "up":
+            self._stop_hold(name)
             self._down_keys.discard(name)
             return
         if etype != "down":
@@ -95,8 +99,12 @@ class HotkeyManager:
             print(f"[hotkeys] tetikleme hatasi: {exc}")
 
     # ---------------------------------------------------------------- capture
-    def begin_capture(self, owner, on_done):
-        """owner icin hotkey yakalamayi baslat. Ayni owner tekrar cagrilirsa iptal."""
+    def begin_capture(self, owner, on_done, target=None):
+        """owner icin hotkey yakalamayi baslat. Ayni owner tekrar cagrilirsa iptal.
+
+        target verilirse kombinasyon state yerine o dict'e yazilir; boylece
+        ayar penceresi kaydetmeden kapatildiginda state kirlenmez.
+        """
         if self._capture_owner == owner:
             self.cancel_capture(owner)
             return False
@@ -104,6 +112,7 @@ class HotkeyManager:
             self.cancel_capture()  # baska sekmede yarim kalan capture'i kapat
         self._capture_owner = owner
         self._capture_done = on_done
+        self._capture_target = target
         return True
 
     def cancel_capture(self, owner=None):
@@ -114,6 +123,7 @@ class HotkeyManager:
         current, done = self._capture_owner, self._capture_done
         self._capture_owner = None
         self._capture_done = None
+        self._capture_target = None
         if done is not None:
             try:
                 done(current, None)
@@ -132,13 +142,17 @@ class HotkeyManager:
 
     def _finish_capture(self, combo):
         owner, done = self._capture_owner, self._capture_done
+        target = self._capture_target
         self._capture_owner = None
         self._capture_done = None
+        self._capture_target = None
         if owner is None:
             return
         try:
             if combo:
-                if owner == MACRO_TOGGLE_NAME:
+                if target is not None:
+                    target["hotkey"] = combo
+                elif owner == MACRO_TOGGLE_NAME:
                     self.state.macro_toggle_hotkey = combo
                 else:
                     self.state.macro_settings(owner)["hotkey"] = combo
@@ -201,6 +215,8 @@ class HotkeyManager:
                 self._trigger_hit_x_jump(name)
             elif winner in BACKDASH_SUBS:
                 self._trigger_backdash(name)
+            # BUG 6 FIX: Still try custom macro if it also matches
+            self._trigger_custom(name)
             return
 
         # Her grup ayri denenir; biri hata verse de digerleri etkilenmez
@@ -212,6 +228,7 @@ class HotkeyManager:
             self._trigger_super_jump,
             self._trigger_side_front_dash,
             self._trigger_hit_x_jump,
+            self._trigger_custom,
         ):
             try:
                 fn(name)
@@ -346,3 +363,42 @@ class HotkeyManager:
         if not self._roblox_allows():
             return
         macros.run_macro(macros.hitxjump)
+
+    def _trigger_custom(self, name):
+        for macro in self.state.custom_macros:
+            if not macro.get("enabled"):
+                continue
+            if not self._matches(macro.get("hotkey") or "", name):
+                continue
+            if not self._roblox_allows():
+                continue
+            if macro.get("mode") == "hold":
+                stop = threading.Event()
+                if macros.run_custom_macro_hold(macro, stop):
+                    self._hold_stops[name] = stop
+                    threading.Thread(
+                        target=self._watch_hold,
+                        args=(name, stop),
+                        daemon=True,
+                    ).start()
+            else:
+                macros.run_custom_macro(macro)
+
+    def _watch_hold(self, name, stop):
+        """Tus birakma olayi kacirilirsa hold'u ve kilidi kurtarir."""
+        while not stop.wait(0.25):
+            try:
+                pressed = keyboard.is_pressed(name)
+            except Exception:
+                return
+            if not pressed:
+                stop.set()
+                if self._hold_stops.get(name) is stop:
+                    self._hold_stops.pop(name, None)
+                self._down_keys.discard(name)
+                return
+
+    def _stop_hold(self, name):
+        stop = self._hold_stops.pop(name, None)
+        if stop is not None:
+            stop.set()

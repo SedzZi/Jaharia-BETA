@@ -2,6 +2,7 @@
 import flet as ft
 
 import config_manager
+from state import AppState
 from ui import theme
 from ui.tab_custom_macro import build_custom_macro_cards, build_custom_macro_editor
 
@@ -257,7 +258,10 @@ def build(page, state, ctx):
 
     def do_right_apply(sel):
         loaded = config_manager.load_custom_config(sel)
-        state.custom_macros = loaded.get("custom_macros", [])
+        # BUG 4 FIX: Validate via AppState.from_dict to enforce limits, ID uniqueness, step validity
+        tmp_state = AppState()
+        tmp_state.from_dict({"custom_macros": loaded.get("custom_macros", [])})
+        state.custom_macros = tmp_state.custom_macros
         state.notify(); ctx.refresh_hud()
         snack(f"Custom macros from '{sel}' applied")
 

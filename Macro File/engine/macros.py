@@ -464,8 +464,10 @@ def execute_custom_step(step):
             click_mouse(button=button)
 
 
-def execute_custom_steps(steps):
+def execute_custom_steps(steps, stop_event=None):
     for step in steps or []:
+        if stop_event and stop_event.is_set():
+            return
         execute_custom_step(step)
 
 
@@ -477,7 +479,7 @@ def execute_custom_hold(macro, stop_event):
     """Hold modu: tus birakilana kadar adimlari tekrar tekrar calistirir."""
     steps = macro.get("steps") or []
     while not stop_event.is_set():
-        execute_custom_steps(steps)
+        execute_custom_steps(steps, stop_event)
         if stop_event.wait(0.01):
             break
 

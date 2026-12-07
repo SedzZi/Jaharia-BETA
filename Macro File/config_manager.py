@@ -10,13 +10,20 @@ import tempfile
 CFG_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "configs")
 
 _INVALID_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
+_RESERVED_NAMES = {"con", "prn", "aux", "nul",
+                   "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8", "com9",
+                   "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9"}
 
 
 def sanitize_name(name):
-    """Dosya adi olarak guvenli bir config adi uret."""
+    """Dosya adi olarak guvenli bir config adi uret. Windows ayrilmis isimleri engeller."""
     name = str(name or "").strip()
     name = _INVALID_CHARS.sub("_", name)
     name = name.strip(" .")
+    # BUG 7 FIX: Block Windows reserved names (case-insensitive)
+    lower = name.lower()
+    if lower in _RESERVED_NAMES:
+        name += "_"
     return name or "config"
 
 
