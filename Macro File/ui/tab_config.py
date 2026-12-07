@@ -228,13 +228,8 @@ def build(page, state, ctx):
         ), expand=1, padding=15,
     )
 
-    # ============================================================ RIGHT PANE: Custom Macro Configs
-    custom_macros_holder = {"list": []}
-    right_cards_container = ft.Container(content=ft.Column([]), expand=True, visible=False)
-    right_editor_container = ft.Container(content=ft.Column([]), expand=True, visible=False)
-
-    def right_on_pick(name):
-        show_cards_for_selected_custom_config()
+    # ============================================================ RIGHT PANE: Custom Macro Configs (list only, no cards/editor)
+    def right_on_pick(name): pass  # Just selects, no expansion
 
     right_list, right_refresh, right_sel, right_pick = make_config_list(
         on_pick=right_on_pick, list_names_getter=config_manager.list_custom_configs
@@ -264,7 +259,6 @@ def build(page, state, ctx):
         loaded = config_manager.load_custom_config(sel)
         state.custom_macros = loaded.get("custom_macros", [])
         state.notify(); ctx.refresh_hud()
-        show_cards_for_selected_custom_config()
         snack(f"Custom macros from '{sel}' applied")
 
     def right_replace(e):
@@ -288,7 +282,6 @@ def build(page, state, ctx):
     def do_right_delete(sel):
         config_manager.delete_custom_config(sel)
         right_refresh()
-        show_cards_for_selected_custom_config()
         snack(f"Custom macro config '{sel}' deleted")
 
     right_name = ft.TextField(
@@ -306,81 +299,18 @@ def build(page, state, ctx):
     right_top_btns = make_top_buttons(right_save_new, right_refresh)
     right_bottom_btns = make_action_buttons(right_apply, right_replace, right_delete)
 
-    # Right pane content: list + buttons + cards/editor (cards/editor REPLACE list area when visible)
-    right_content_column = ft.Column(
-        controls=[
-            ft.Text("Custom Macro Configs", size=20, weight=ft.FontWeight.BOLD),
-            ft.Divider(height=8, color="#2A2A2A"),
-            ft.Row([right_name], spacing=6),
-            right_top_btns,
-            right_list_box,
-            right_bottom_btns,
-            right_cards_container,
-            right_editor_container,
-        ], spacing=8, expand=True, horizontal_alignment=ft.CrossAxisAlignment.START,
+    right_pane = ft.Container(
+        content=ft.Column(
+            controls=[
+                ft.Text("Custom Macro Configs", size=20, weight=ft.FontWeight.BOLD),
+                ft.Divider(height=8, color="#2A2A2A"),
+                ft.Row([right_name], spacing=6),
+                right_top_btns,
+                right_list_box,
+                right_bottom_btns,
+            ], spacing=8, expand=True, horizontal_alignment=ft.CrossAxisAlignment.START,
+        ), expand=1, padding=15,
     )
-
-    right_pane = ft.Container(content=right_content_column, expand=1, padding=15)
-
-    # ============================================================ Right: Cards & Editor Logic
-    def show_cards_for_selected_custom_config():
-        sel = right_sel["name"]
-        if not sel:
-            right_cards_container.visible = False
-            right_cards_container.content = ft.Column([])
-            right_editor_container.visible = False
-            theme.safe_update(right_cards_container); theme.safe_update(right_editor_container)
-            right_list_box.visible = True
-            right_top_btns.visible = True
-            right_bottom_btns.visible = True
-            right_name.visible = True
-            theme.safe_update(right_list_box); theme.safe_update(right_top_btns); theme.safe_update(right_bottom_btns); theme.safe_update(right_name)
-            return
-
-        # Hide list UI, show cards
-        right_list_box.visible = False
-        right_top_btns.visible = False
-        right_bottom_btns.visible = False
-        right_name.visible = False
-        theme.safe_update(right_list_box); theme.safe_update(right_top_btns); theme.safe_update(right_bottom_btns); theme.safe_update(right_name)
-
-        loaded = config_manager.load_custom_config(sel)
-        custom_macros_holder["list"] = loaded.get("custom_macros", [])
-
-        def on_card_click(macro):
-            show_editor_for_macro(macro)
-
-        def on_card_delete(macro):
-            custom_macros_holder["list"].remove(macro)
-            custom_data = {"custom_macros": custom_macros_holder["list"], "macros": [], "overlay_enabled": False, "overlay_locked": True,
-                           "roblox_check": False, "roblox_sensitivity": "0.4", "hud_pos": None, "macros_on": True, "macro_toggle_hotkey": "f4"}
-            config_manager.save_custom_config(sel, custom_data)
-            show_cards_for_selected_custom_config()
-
-        cards_grid = build_custom_macro_cards(page, state, ctx, custom_macros_holder["list"],
-                                              on_card_click=on_card_click, on_card_delete=on_card_delete)
-        right_cards_container.content = cards_grid
-        right_cards_container.visible = True
-        right_editor_container.visible = False
-        theme.safe_update(right_cards_container); theme.safe_update(right_editor_container)
-
-    def show_editor_for_macro(macro):
-        def on_save():
-            sel = right_sel["name"]
-            if sel:
-                custom_data = {"custom_macros": custom_macros_holder["list"], "macros": [], "overlay_enabled": False, "overlay_locked": True,
-                               "roblox_check": False, "roblox_sensitivity": "0.4", "hud_pos": None, "macros_on": True, "macro_toggle_hotkey": "f4"}
-                config_manager.save_custom_config(sel, custom_data)
-            show_cards_for_selected_custom_config()
-
-        def on_discard(): show_cards_for_selected_custom_config()
-        def on_exit(): show_cards_for_selected_custom_config()
-
-        editor = build_custom_macro_editor(page, state, ctx, macro, on_save=on_save, on_discard=on_discard, on_exit=on_exit)
-        right_cards_container.visible = False
-        right_editor_container.content = editor
-        right_editor_container.visible = True
-        theme.safe_update(right_cards_container); theme.safe_update(right_editor_container)
 
     # ============================================================ SPLIT PANE
     def refresh_both(e=None):
