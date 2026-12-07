@@ -7,63 +7,52 @@ from ui.tab_custom_macro import build_custom_macro_cards, build_custom_macro_edi
 
 
 def build(page, state, ctx):
-    # ============================================================ Custom SnackBar (toast)
-    # A custom overlay toast: centered bottom, rounded, semi-transparent black, green text
-    toast_holder = {"container": None, "hide_timer": None}
+    # ============================================================ Toast Notification (proper Flet way)
+    toast_container = ft.Container(
+        content=ft.Row(
+            controls=[
+                ft.Icon("check_circle", size=18, color=theme.ACCENT),
+                ft.Text("", size=13, color=theme.ACCENT, weight=ft.FontWeight.W_500),
+            ],
+            spacing=8,
+            alignment=ft.MainAxisAlignment.CENTER,
+        ),
+        padding=ft.padding.symmetric(horizontal=20, vertical=12),
+        bgcolor=ft.Colors.with_opacity(0.92, "#0D0D0D"),
+        border=ft.border.all(1, ft.Colors.with_opacity(0.3, theme.ACCENT)),
+        border_radius=10,
+        animate_opacity=ft.Animation(200, ft.AnimationCurve.EASE_OUT),
+        opacity=0,
+        visible=False,
+        alignment=ft.alignment.bottom_center,
+    )
 
-    def show_toast(msg):
-        # Cancel any existing hide timer
-        if toast_holder["hide_timer"]:
-            toast_holder["hide_timer"].cancel()
+    # Add to page overlay ONCE
+    page.overlay.append(toast_container)
 
-        # Create toast container if not exists
-        if toast_holder["container"] is None:
-            toast_holder["container"] = ft.Container(
-                content=ft.Row(
-                    controls=[
-                        ft.Icon("check_circle", size=18, color=theme.ACCENT),
-                        ft.Text(msg, size=13, color=theme.ACCENT, weight=ft.FontWeight.W_500),
-                    ],
-                    spacing=8,
-                    alignment=ft.MainAxisAlignment.CENTER,
-                ),
-                padding=ft.padding.symmetric(horizontal=20, vertical=12),
-                bgcolor=ft.Colors.with_opacity(0.92, "#0D0D0D"),
-                border=ft.border.all(1, ft.Colors.with_opacity(0.3, theme.ACCENT)),
-                border_radius=10,
-                animate_opacity=ft.Animation(200, ft.AnimationCurve.EASE_OUT),
-                opacity=0,
-                visible=False,
-            )
-            # Add to page overlay
-            page.overlay.append(toast_holder["container"])
+    def show_toast(msg: str):
+        """Show toast at bottom center, auto-hide after 2.5s."""
+        toast_container.content.controls[1].value = msg
+        toast_container.visible = True
+        toast_container.opacity = 1
+        toast_container.update()
 
-        toast = toast_holder["container"]
-        toast.content.controls[1].value = msg
-        toast.visible = True
-        toast.opacity = 1
-        theme.safe_update(toast)
-
-        # Auto-hide after 2.5 seconds
-        import threading
+        # Use page.run_thread for proper async handling in Flet
         def hide_after():
             import time
             time.sleep(2.5)
-            if toast_holder["container"] is not None:
-                toast_holder["container"].opacity = 0
-                theme.safe_update(toast_holder["container"])
-                # Hide after fade out
+            # Must use page.run_thread or schedule on main thread
+            def do_hide():
+                toast_container.opacity = 0
+                toast_container.update()
                 time.sleep(0.25)
-                if toast_holder["container"] is not None:
-                    toast_holder["container"].visible = False
-                    theme.safe_update(toast_holder["container"])
+                toast_container.visible = False
+                toast_container.update()
+            page.run_thread(do_hide)
 
-        timer = threading.Thread(target=hide_after, daemon=True)
-        timer.start()
-        toast_holder["hide_timer"] = timer
+        page.run_thread(hide_after)
 
-    # Replace the old snack function
-    def snack(msg):
+    def snack(msg: str):
         show_toast(msg)
 
     def open_dialog(dlg):
@@ -119,69 +108,230 @@ def build(page, state, ctx):
         )
         open_dialog(dlg)
 
-    # ============================================================ LEFT PANE: Full Configs
-    left_name_field = ft.TextField(
-        label="Config Name", hint_text="e.g. lethal_roblox", width=260
-    )
+    # ============================================================ Shared Pane Builder
+    # Both panes use IDENTICAL structure for perfect symmetry
+    LIST_WIDTH = 240
+    LIST_ITEM_HEIGHT = 34
+    BUTTON_HEIGHT = 40
+    FIELD_HEIGHT = 44
+    BUTTON_BORDER_RADIUS = 8
 
-    def clear_left_hint(e):
-        if left_name_field.hint_text:
-            left_name_field.hint_text = ""
-            left_name_field.update()
+    def make_pane(
+        title: str,
+        name_field_hint: str,
+        list_names_getter,
+        config_exists_checker,
+        config_saver,
+        config_loader,
+        config_deleter,
+        list_picker,
+        on_apply_click,
+        on_replace_click,
+        on_delete_click,
+        on_save_new_click,
+        extra_bottom_content=None,
+    ):
+        """Build a symmetric pane (left or right)."""
 
-    left_name_field.on_focus = clear_left_hint
-
-    left_selected = {"name": None}
-    left_configs = {"names": []}
-    left_list = ft.Column(
-        controls=[],
-        spacing=4,
-        scroll=ft.ScrollMode.ALWAYS,
-        expand=True,
-    )
-
-    def left_config_item(n):
-        is_active = n == left_selected["name"]
-        item = ft.Container(
-            data=is_active,
-            content=ft.Row(
-                controls=[
-                    ft.Icon("check" if is_active else "description", size=14,
-                            color=theme.ACCENT if is_active else theme.DIM),
-                    ft.Text(n, size=13, color="#CFCFCF" if is_active else theme.MUTED),
-                ],
-                spacing=8,
-            ),
-            width=228,
-            height=34,
-            padding=ft.padding.only(left=10),
-            border_radius=4,
-            bgcolor="#232323" if is_active else None,
-            ink=True,
-            animate=ft.Animation(120, ft.AnimationCurve.EASE_OUT),
-            on_click=lambda e, s=n: left_pick_config(s),
+        # Name field - width will be set dynamically to match buttons row
+        name_field = ft.TextField(
+            label="Config Name",
+            hint_text=name_field_hint,
+            height=FIELD_HEIGHT,
+            text_size=13,
+            text_style=ft.TextStyle(color="#CFCFCF"),
+            border_color=theme.FIELD_BORDER,
+            bgcolor=theme.FIELD_BG,
+            content_padding=ft.padding.symmetric(horizontal=12, vertical=10),
         )
 
-        def on_hover(e, c=item):
-            c.bgcolor = "#2E2E2E" if e.data == "true" else ("#232323" if c.data else None)
-            theme.safe_update(c)
+        def clear_hint(e):
+            if name_field.hint_text:
+                name_field.hint_text = ""
+                name_field.update()
 
-        item.on_hover = on_hover
-        return item
+        name_field.on_focus = clear_hint
 
-    def left_refresh():
-        left_configs["names"] = config_manager.list_configs()
-        if left_selected["name"] not in left_configs["names"]:
-            left_selected["name"] = None
-        left_list.controls = [left_config_item(n) for n in left_configs["names"]]
-        theme.safe_update(left_list)
+        selected = {"name": None}
 
-    def left_pick_config(name):
-        left_selected["name"] = name
-        left_refresh()
+        # Config list
+        config_list = ft.Column(
+            controls=[],
+            spacing=4,
+            scroll=ft.ScrollMode.ALWAYS,
+            expand=True,
+        )
 
-    def left_save_new(e):
-        raw = (left_name_field.value or "").strip()
+        def make_list_item(n):
+            is_active = n == selected["name"]
+            item = ft.Container(
+                data=is_active,
+                content=ft.Row(
+                    controls=[
+                        ft.Icon(
+                            "check" if is_active else "description",
+                            size=14,
+                            color=theme.ACCENT if is_active else theme.DIM,
+                        ),
+                        ft.Text(
+                            n,
+                            size=13,
+                            color="#CFCFCF" if is_active else theme.MUTED,
+                            max_lines=1,
+                            overflow=ft.TextOverflow.ELLIPSIS,
+                        ),
+                    ],
+                    spacing=8,
+                ),
+                width=LIST_WIDTH - 24,  # account for padding
+                height=LIST_ITEM_HEIGHT,
+                padding=ft.padding.only(left=10),
+                border_radius=4,
+                bgcolor="#232323" if is_active else None,
+                ink=True,
+                animate=ft.Animation(120, ft.AnimationCurve.EASE_OUT),
+                on_click=lambda e, s=n: pick_config(s),
+            )
+
+            def on_hover(e, c=item):
+                c.bgcolor = "#2E2E2E" if e.data == "true" else ("#232323" if c.data else None)
+                theme.safe_update(c)
+
+            item.on_hover = on_hover
+            return item
+
+        def refresh_list():
+            names = list_names_getter()
+            if selected["name"] not in names:
+                selected["name"] = None
+            config_list.controls = [make_list_item(n) for n in names]
+            theme.safe_update(config_list)
+
+        def pick_config(name):
+            selected["name"] = name
+            refresh_list()
+            list_picker(name)
+
+        # Buttons
+        save_btn = ft.ElevatedButton(
+            text="Save New Config",
+            icon="save",
+            bgcolor=theme.ACCENT,
+            color="#0D0D0A",
+            height=BUTTON_HEIGHT,
+            style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=BUTTON_BORDER_RADIUS)),
+            on_click=on_save_new_click,
+        )
+
+        refresh_btn = ft.ElevatedButton(
+            text="Refresh",
+            icon="refresh",
+            height=BUTTON_HEIGHT,
+            style=ft.ButtonStyle(
+                shape=ft.RoundedRectangleBorder(radius=BUTTON_BORDER_RADIUS),
+                bgcolor="#1E1E1E",
+                color=theme.TEXT,
+            ),
+            on_click=lambda e: refresh_list(),
+        )
+
+        apply_btn = ft.ElevatedButton(
+            text="Apply",
+            icon="check",
+            height=BUTTON_HEIGHT,
+            style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=BUTTON_BORDER_RADIUS)),
+            on_click=on_apply_click,
+        )
+
+        replace_btn = ft.ElevatedButton(
+            text="Replace",
+            icon="save",
+            height=BUTTON_HEIGHT,
+            style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=BUTTON_BORDER_RADIUS)),
+            on_click=on_replace_click,
+        )
+
+        delete_btn = ft.ElevatedButton(
+            text="Delete",
+            icon="delete",
+            height=BUTTON_HEIGHT,
+            style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=BUTTON_BORDER_RADIUS)),
+            on_click=on_delete_click,
+        )
+
+        # Calculate name field width to match Save + Refresh buttons combined
+        # We'll set it after buttons are created by measuring or using fixed width
+        # Save btn ~160px + 8 spacing + Refresh btn ~100px = ~268px
+        NAME_FIELD_WIDTH = 268
+
+        name_field.width = NAME_FIELD_WIDTH
+
+        # Top row: Name field + [Save New Config] [Refresh] side by side
+        top_row = ft.Row(
+            controls=[
+                ft.Container(content=name_field, expand=True),
+                save_btn,
+                refresh_btn,
+            ],
+            spacing=8,
+            vertical_alignment=ft.CrossAxisAlignment.START,
+        )
+
+        # List box
+        list_box = ft.Container(
+            content=config_list,
+            width=LIST_WIDTH,
+            expand=True,
+            padding=ft.padding.all(6),
+            bgcolor=theme.FIELD_BG,
+            border=ft.border.all(1, theme.FIELD_BORDER),
+            border_radius=6,
+        )
+
+        # Bottom action buttons row
+        bottom_buttons = ft.Row(
+            controls=[apply_btn, replace_btn, delete_btn],
+            spacing=8,
+        )
+
+        # Build column content
+        content_controls = [
+            ft.Text(title, size=20, weight=ft.FontWeight.BOLD),
+            ft.Divider(height=10, color="#2A2A2A"),
+            top_row,
+            list_box,
+            bottom_buttons,
+        ]
+
+        if extra_bottom_content:
+            content_controls.append(extra_bottom_content)
+
+        pane = ft.Container(
+            content=ft.Column(
+                controls=content_controls,
+                spacing=10,
+                expand=True,
+                horizontal_alignment=ft.CrossAxisAlignment.START,
+            ),
+            expand=1,
+            padding=15,
+        )
+
+        # Return pane and callbacks for external use
+        return {
+            "pane": pane,
+            "refresh_list": refresh_list,
+            "selected": selected,
+            "name_field": name_field,
+            "config_list": config_list,
+        }
+
+    # ============================================================ LEFT PANE: Full Configs
+    def left_list_picker(name):
+        pass  # No extra action needed
+
+    def left_on_save_new(e):
+        raw = (left["name_field"].value or "").strip()
         if not raw:
             snack("Please enter a config name")
             return
@@ -192,17 +342,16 @@ def build(page, state, ctx):
                         "Please choose a different name.")
             return
         config_manager.save_config(name, ctx.gather_config())
-        left_selected["name"] = name
-        left_name_field.value = ""
-        left_name_field.update()
-        left_refresh()
+        left["selected"]["name"] = name
+        left["name_field"].value = ""
+        left["name_field"].update()
+        left["refresh_list"]()
         snack(f"Config '{name}' saved")
 
-    def left_apply(e):
-        sel = left_selected["name"]
+    def left_on_apply(e):
+        sel = left["selected"]["name"]
         if not sel:
-            warn_dialog("No config selected",
-                        "Please select a config from the list first.")
+            warn_dialog("No config selected", "Please select a config from the list first.")
             return
         confirm_dialog(
             "Apply config",
@@ -211,11 +360,10 @@ def build(page, state, ctx):
             lambda: ctx.apply_config(config_manager.load_config(sel)),
         )
 
-    def left_replace(e):
-        sel = left_selected["name"]
+    def left_on_replace(e):
+        sel = left["selected"]["name"]
         if not sel:
-            warn_dialog("No config selected",
-                        "Please select a config from the list first.")
+            warn_dialog("No config selected", "Please select a config from the list first.")
             return
         confirm_dialog(
             "Replace config",
@@ -226,15 +374,13 @@ def build(page, state, ctx):
 
     def do_left_replace(sel):
         config_manager.save_config(sel, ctx.gather_config())
-        left_refresh()
-        print(f"[config] replaced '{sel}'")
+        left["refresh_list"]()
         snack(f"Config '{sel}' updated")
 
-    def left_delete(e):
-        sel = left_selected["name"]
+    def left_on_delete(e):
+        sel = left["selected"]["name"]
         if not sel:
-            warn_dialog("No config selected",
-                        "Please select a config from the list first.")
+            warn_dialog("No config selected", "Please select a config from the list first.")
             return
         confirm_dialog(
             "Delete config",
@@ -245,122 +391,38 @@ def build(page, state, ctx):
 
     def do_left_delete(sel):
         config_manager.delete_config(sel)
-        left_refresh()
-        print(f"[config] deleted '{sel}'")
+        left["refresh_list"]()
         snack(f"Config '{sel}' deleted")
 
-    left_refresh()
-
-    left_list_box = ft.Container(
-        content=left_list,
-        width=240,
-        expand=True,
-        padding=ft.padding.all(6),
-        bgcolor=theme.FIELD_BG,
-        border=ft.border.all(1, theme.FIELD_BORDER),
-        border_radius=6,
+    left = make_pane(
+        title="Full Configs",
+        name_field_hint="e.g. lethal_roblox",
+        list_names_getter=config_manager.list_configs,
+        config_exists_checker=config_manager.config_exists,
+        config_saver=config_manager.save_config,
+        config_loader=config_manager.load_config,
+        config_deleter=config_manager.delete_config,
+        list_picker=left_list_picker,
+        on_apply_click=left_on_apply,
+        on_replace_click=left_on_replace,
+        on_delete_click=left_on_delete,
+        on_save_new_click=left_on_save_new,
     )
 
-    left_pane = ft.Container(
-        content=ft.Column(
-            controls=[
-                ft.Text("Full Configs", size=20, weight=ft.FontWeight.BOLD),
-                ft.Divider(height=10, color="#2A2A2A"),
-                ft.Row([
-                    ft.Container(
-                        content=ft.Column([
-                            left_name_field,
-                            ft.ElevatedButton(text="Save New Config", icon="save",
-                                              bgcolor=theme.ACCENT, color="#0D0D0A",
-                                              on_click=left_save_new),
-                        ], spacing=8),
-                        expand=True,
-                    ),
-                    ft.ElevatedButton(text="Refresh", icon="refresh", on_click=lambda e: left_refresh(),
-                                      style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8))),
-                ], spacing=8, vertical_alignment=ft.CrossAxisAlignment.START),
-                left_list_box,
-                ft.Row([
-                    ft.ElevatedButton(text="Apply", icon="check", on_click=left_apply,
-                                      style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8))),
-                    ft.ElevatedButton(text="Replace", icon="save", on_click=left_replace,
-                                      style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8))),
-                    ft.ElevatedButton(text="Delete", icon="delete", on_click=left_delete,
-                                      style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8))),
-                ], spacing=8),
-            ],
-            spacing=10,
-            expand=True,
-            horizontal_alignment=ft.CrossAxisAlignment.START,
-        ),
-        expand=1,
-        padding=15,
-    )
+    # Initial refresh
+    left["refresh_list"]()
 
     # ============================================================ RIGHT PANE: Custom Macro Configs
-    right_name_field = ft.TextField(
-        label="Config Name", hint_text="e.g. my_custom_macros", width=260
-    )
+    # Mutable holder for custom_macros list (shared between card grid and editor)
+    custom_macros_holder = {"list": []}
+    right_cards_container = ft.Container(content=ft.Column([]), expand=True, visible=False)
+    right_editor_container = ft.Container(content=ft.Column([]), expand=True, visible=False)
 
-    def clear_right_hint(e):
-        if right_name_field.hint_text:
-            right_name_field.hint_text = ""
-            right_name_field.update()
-
-    right_name_field.on_focus = clear_right_hint
-
-    right_selected = {"name": None}
-    right_configs = {"names": []}
-    right_list = ft.Column(
-        controls=[],
-        spacing=4,
-        scroll=ft.ScrollMode.ALWAYS,
-        expand=True,
-    )
-
-    def right_config_item(n):
-        is_active = n == right_selected["name"]
-        item = ft.Container(
-            data=is_active,
-            content=ft.Row(
-                controls=[
-                    ft.Icon("check" if is_active else "description", size=14,
-                            color=theme.ACCENT if is_active else theme.DIM),
-                    ft.Text(n, size=13, color="#CFCFCF" if is_active else theme.MUTED),
-                ],
-                spacing=8,
-            ),
-            width=228,
-            height=34,
-            padding=ft.padding.only(left=10),
-            border_radius=4,
-            bgcolor="#232323" if is_active else None,
-            ink=True,
-            animate=ft.Animation(120, ft.AnimationCurve.EASE_OUT),
-            on_click=lambda e, s=n: right_pick_config(s),
-        )
-
-        def on_hover(e, c=item):
-            c.bgcolor = "#2E2E2E" if e.data == "true" else ("#232323" if c.data else None)
-            theme.safe_update(c)
-
-        item.on_hover = on_hover
-        return item
-
-    def right_refresh():
-        right_configs["names"] = config_manager.list_custom_configs()
-        if right_selected["name"] not in right_configs["names"]:
-            right_selected["name"] = None
-        right_list.controls = [right_config_item(n) for n in right_configs["names"]]
-        theme.safe_update(right_list)
-
-    def right_pick_config(name):
-        right_selected["name"] = name
-        right_refresh()
+    def right_list_picker(name):
         show_cards_for_selected_custom_config()
 
-    def right_save_new(e):
-        raw = (right_name_field.value or "").strip()
+    def right_on_save_new(e):
+        raw = (right["name_field"].value or "").strip()
         if not raw:
             snack("Please enter a config name")
             return
@@ -370,7 +432,6 @@ def build(page, state, ctx):
                         f"A config named '{name}' already exists.\n"
                         "Please choose a different name.")
             return
-        # Save ONLY custom_macros to custom config
         custom_data = {
             "custom_macros": state.custom_macros,
             "macros": [],
@@ -383,17 +444,16 @@ def build(page, state, ctx):
             "macro_toggle_hotkey": "f4",
         }
         config_manager.save_custom_config(name, custom_data)
-        right_selected["name"] = name
-        right_name_field.value = ""
-        right_name_field.update()
-        right_refresh()
+        right["selected"]["name"] = name
+        right["name_field"].value = ""
+        right["name_field"].update()
+        right["refresh_list"]()
         snack(f"Custom macro config '{name}' saved")
 
-    def right_apply(e):
-        sel = right_selected["name"]
+    def right_on_apply(e):
+        sel = right["selected"]["name"]
         if not sel:
-            warn_dialog("No config selected",
-                        "Please select a config from the list first.")
+            warn_dialog("No config selected", "Please select a config from the list first.")
             return
         confirm_dialog(
             "Apply Custom Macro Config",
@@ -410,11 +470,10 @@ def build(page, state, ctx):
         show_cards_for_selected_custom_config()
         snack(f"Custom macros from '{sel}' applied")
 
-    def right_replace(e):
-        sel = right_selected["name"]
+    def right_on_replace(e):
+        sel = right["selected"]["name"]
         if not sel:
-            warn_dialog("No config selected",
-                        "Please select a config from the list first.")
+            warn_dialog("No config selected", "Please select a config from the list first.")
             return
         confirm_dialog(
             "Replace Custom Macro Config",
@@ -436,15 +495,13 @@ def build(page, state, ctx):
             "macro_toggle_hotkey": "f4",
         }
         config_manager.save_custom_config(sel, custom_data)
-        right_refresh()
-        print(f"[config] replaced custom '{sel}'")
+        right["refresh_list"]()
         snack(f"Custom macro config '{sel}' updated")
 
-    def right_delete(e):
-        sel = right_selected["name"]
+    def right_on_delete(e):
+        sel = right["selected"]["name"]
         if not sel:
-            warn_dialog("No config selected",
-                        "Please select a config from the list first.")
+            warn_dialog("No config selected", "Please select a config from the list first.")
             return
         confirm_dialog(
             "Delete Custom Macro Config",
@@ -455,41 +512,35 @@ def build(page, state, ctx):
 
     def do_right_delete(sel):
         config_manager.delete_custom_config(sel)
-        right_refresh()
-        print(f"[config] deleted custom '{sel}'")
+        right["refresh_list"]()
+        show_cards_for_selected_custom_config()
         snack(f"Custom macro config '{sel}' deleted")
 
-    right_refresh()
-
-    right_list_box = ft.Container(
-        content=right_list,
-        width=240,
-        height=150,
-        padding=ft.padding.all(6),
-        bgcolor=theme.FIELD_BG,
-        border=ft.border.all(1, theme.FIELD_BORDER),
-        border_radius=6,
+    right = make_pane(
+        title="Custom Macro Configs",
+        name_field_hint="e.g. my_custom_macros",
+        list_names_getter=config_manager.list_custom_configs,
+        config_exists_checker=config_manager.custom_config_exists,
+        config_saver=config_manager.save_custom_config,
+        config_loader=config_manager.load_custom_config,
+        config_deleter=config_manager.delete_custom_config,
+        list_picker=right_list_picker,
+        on_apply_click=right_on_apply,
+        on_replace_click=right_on_replace,
+        on_delete_click=right_on_delete,
+        on_save_new_click=right_on_save_new,
+        extra_bottom_content=ft.Column(
+            controls=[right_cards_container, right_editor_container],
+            spacing=10,
+            expand=True,
+        ),
     )
 
-    # Right pane: Custom macro cards + editor
-    right_cards_container = ft.Container(
-        content=ft.Column([]),
-        expand=True,
-        visible=False,
-    )
+    right["refresh_list"]()
 
-    right_editor_container = ft.Container(
-        content=ft.Column([]),
-        expand=True,
-        visible=False,
-    )
-
-    # Mutable container for custom_macros list to share between functions
-    custom_macros_holder = {"list": []}
-
+    # ============================================================ Right Pane: Card Grid & Editor
     def show_cards_for_selected_custom_config():
-        """Load custom macros from selected custom config and show cards."""
-        sel = right_selected["name"]
+        sel = right["selected"]["name"]
         if not sel:
             right_cards_container.visible = False
             right_cards_container.content = ft.Column([])
@@ -505,7 +556,6 @@ def build(page, state, ctx):
             show_editor_for_macro(macro)
 
         def on_card_delete(macro):
-            # Delete from the loaded list and save back to custom config
             custom_macros_holder["list"].remove(macro)
             custom_data = {
                 "custom_macros": custom_macros_holder["list"],
@@ -534,8 +584,7 @@ def build(page, state, ctx):
 
     def show_editor_for_macro(macro):
         def on_save():
-            # Save macro back to the loaded list and persist to custom config
-            sel = right_selected["name"]
+            sel = right["selected"]["name"]
             if sel:
                 custom_data = {
                     "custom_macros": custom_macros_holder["list"],
@@ -569,75 +618,21 @@ def build(page, state, ctx):
         theme.safe_update(right_cards_container)
         theme.safe_update(right_editor_container)
 
-    right_pane = ft.Container(
-        content=ft.Column(
-            controls=[
-                ft.Text("Custom Macro Configs", size=20, weight=ft.FontWeight.BOLD),
-                ft.Divider(height=10, color="#2A2A2A"),
-                ft.Row([
-                    ft.Container(
-                        content=ft.Column([
-                            right_name_field,
-                            ft.ElevatedButton(text="Save New Config", icon="save",
-                                              bgcolor=theme.ACCENT, color="#0D0D0A",
-                                              on_click=right_save_new),
-                        ], spacing=8),
-                        expand=True,
-                    ),
-                    ft.ElevatedButton(text="Refresh", icon="refresh", on_click=lambda e: right_refresh(),
-                                      style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8))),
-                ], spacing=8, vertical_alignment=ft.CrossAxisAlignment.START),
-                right_list_box,
-                ft.Row([
-                    ft.ElevatedButton(text="Apply", icon="check", on_click=right_apply,
-                                      style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8))),
-                    ft.ElevatedButton(text="Replace", icon="save", on_click=right_replace,
-                                      style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8))),
-                    ft.ElevatedButton(text="Delete", icon="delete", on_click=right_delete,
-                                      style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8))),
-                ], spacing=8),
-                right_cards_container,
-                right_editor_container,
-            ],
-            spacing=10,
-            expand=True,
-            horizontal_alignment=ft.CrossAxisAlignment.START,
-        ),
-        expand=1,
-        padding=15,
-    )
-
     # ============================================================ SPLIT PANE
     def refresh_both(e=None):
-        left_refresh()
-        right_refresh()
+        left["refresh_list"]()
+        right["refresh_list"]()
 
-    # Register tab hook to refresh both panes when tab is shown
     register = getattr(ctx, "set_tab_hooks", None)
     if register is not None:
         register("config", on_show=refresh_both)
 
-    # Wrap the split pane in a Stack to overlay the toast at bottom center
-    split_pane = ft.Row(
+    return ft.Row(
         controls=[
-            left_pane,
+            left["pane"],
             ft.VerticalDivider(width=1, color="#2A2A2A"),
-            right_pane,
+            right["pane"],
         ],
         expand=True,
         spacing=0,
     )
-
-    toast_container = ft.Container(
-        content=ft.Column(
-            controls=[split_pane],
-            expand=True,
-        ),
-        expand=True,
-    )
-
-    # Add toast to overlay
-    if toast_holder["container"] is not None:
-        page.overlay.append(toast_holder["container"])
-
-    return toast_container
