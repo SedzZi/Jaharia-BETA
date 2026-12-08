@@ -314,32 +314,10 @@ def build_custom_macro_cards(page, state, ctx, macros_list, on_card_click, on_ca
             theme.safe_update(column)
 
     rebuild()
-    return ft.Column(
+    return ft.Row(
         controls=columns,
         spacing=10,
-    )
-
-    columns = [
-        ft.Column(
-            data=f"custom_macro_column:{i}",
-            width=_CARD_WIDTH,
-            spacing=8,
-        )
-        for i in range(_COLUMNS)
-    ]
-
-    def rebuild():
-        groups = [[] for _ in range(_COLUMNS)]
-        for i, macro in enumerate(macros_list):
-            groups[min(i // _ROWS, _COLUMNS - 1)].append(card(macro))
-        for i, column in enumerate(columns):
-            column.controls = groups[i]
-            theme.safe_update(column)
-
-    rebuild()
-    return ft.Column(
-        controls=columns,
-        spacing=10,
+        vertical_alignment=ft.CrossAxisAlignment.START,
     )
 
 

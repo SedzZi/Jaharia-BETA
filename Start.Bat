@@ -2,6 +2,8 @@
 setlocal EnableDelayedExpansion
 title Jaharia Starter
 cd /d "%~dp0"
+set "CHECK_ONLY="
+if /i "%~1"=="--check" set "CHECK_ONLY=1"
 color 0B
 cls
 echo.
@@ -12,7 +14,7 @@ echo      ^|           Macro Starter              ^|
 echo      ^|                                      ^|
 echo      +--------------------------------------+
 echo.
-timeout /t 1 /nobreak >nul
+if not defined CHECK_ONLY timeout /t 1 /nobreak >nul
 
 rem ---------------------------------------------------- [1/4] Python
 echo  [1/4] Checking Python...
@@ -28,7 +30,7 @@ if not defined PY (
 )
 for /f "tokens=*" %%v in ('%PY% --version 2^>^&1') do set "PYVER=%%v"
 echo        [OK] !PYVER!
-timeout /t 1 /nobreak >nul
+if not defined CHECK_ONLY timeout /t 1 /nobreak >nul
 
 rem ---------------------------------------------------- [2/4] Packages
 echo  [2/4] Checking required packages...
@@ -47,7 +49,7 @@ for %%P in (flet keyboard) do (
         echo        [OK] %%P ready
     )
 )
-timeout /t 1 /nobreak >nul
+if not defined CHECK_ONLY timeout /t 1 /nobreak >nul
 
 rem ---------------------------------------------------- [3/4] Files
 echo  [3/4] Checking files...
@@ -68,7 +70,13 @@ if not defined FOUND (
     goto :fail
 )
 echo        [OK] macro_gui.py
-timeout /t 1 /nobreak >nul
+if not defined CHECK_ONLY timeout /t 1 /nobreak >nul
+
+if defined CHECK_ONLY (
+    echo.
+    echo      Check completed. Jaharia was not started.
+    exit /b 0
+)
 
 rem ---------------------------------------------------- [4/4] Launch
 echo  [4/4] Preparing...
@@ -76,7 +84,7 @@ echo.
 echo      All set!
 echo.
 echo      Starting...
-timeout /t 1 /nobreak >nul
+if not defined CHECK_ONLY timeout /t 1 /nobreak >nul
 
 rem Use pythonw (if available) so no console window stays open
 where pythonw >nul 2>&1
@@ -85,7 +93,7 @@ if %errorlevel%==0 (
 ) else (
     start "" %PY% launcher.py
 )
-timeout /t 2 /nobreak >nul
+if not defined CHECK_ONLY timeout /t 2 /nobreak >nul
 exit /b 0
 
 :fail
