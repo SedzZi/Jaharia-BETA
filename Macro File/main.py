@@ -39,8 +39,14 @@ _TABS = {
 
 
 def gather_config(state):
-    """State'i config dict'ine cevir; overlay'in guncel konumunu ekle."""
+    """State'i config dict'ine cevir; overlay'in guncel konumunu ekle.
+
+    Normal config'ler custom macro'lari sahiplenmez; onlarin kendi config
+    sistemi vardir. Anahtar burada cikarilir ki bir normal config yuklemek
+    custom macro'lara dokunmasin.
+    """
     cfg = state.to_dict()
+    cfg.pop("custom_macros", None)
     pos = hud_bridge.read_pos()
     if pos:
         cfg["hud_pos"] = pos
@@ -49,7 +55,11 @@ def gather_config(state):
 
 def apply_config(state, cfg):
     """Config'i state'e uygula, HUD'u guncelle ve acik UI'lara bildir."""
+    # Custom macro'lar ayri config sistemine ait; normal config uygulanirken
+    # korunur (eski config dosyalarinda custom_macros anahtari olsa bile).
+    custom_macros = state.custom_macros
     state.from_dict(cfg)
+    state.custom_macros = custom_macros
     state.set_sensitivity(state.roblox_sensitivity)
     if state.hud_pos:
         hud_bridge.write_pos(state.hud_pos)

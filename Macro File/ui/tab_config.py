@@ -76,12 +76,14 @@ def build(page, state, ctx):
         open_dialog(dlg)
 
     # ============================================================ Constants - IDENTICAL FOR BOTH PANES
-    LIST_WIDTH = 240
+    LIST_WIDTH = 290
     LIST_ITEM_HEIGHT = 34
     FIELD_HEIGHT = 44
     BTN_H = 32
     BTN_R = 6
-    BTN_PAD_H = 12
+    BTN_PAD_H = 8
+    # List box: width - 2*6 padding - 2*1 border -> item fills it exactly.
+    LIST_INNER_WIDTH = LIST_WIDTH - 14
 
     # ============================================================ SHARED: Config List Component
     def make_config_list(on_pick, list_names_getter):
@@ -101,8 +103,8 @@ def build(page, state, ctx):
                                 max_lines=1, overflow=ft.TextOverflow.ELLIPSIS),
                     ], spacing=8,
                 ),
-                width=LIST_WIDTH - 24, height=LIST_ITEM_HEIGHT,
-                padding=ft.padding.only(left=10), border_radius=4,
+                width=LIST_INNER_WIDTH, height=LIST_ITEM_HEIGHT,
+                padding=ft.padding.symmetric(horizontal=10), border_radius=4,
                 bgcolor="#232323" if is_active else None,
                 ink=True, animate=ft.Animation(120, ft.AnimationCurve.EASE_OUT),
                 on_click=lambda e, s=n: pick(s),
@@ -131,14 +133,15 @@ def build(page, state, ctx):
     # ============================================================ SHARED: Buttons
     def make_action_buttons(on_apply, on_replace, on_delete):
         return ft.Row(
+            width=LIST_WIDTH,
             controls=[
-                ft.ElevatedButton("Apply", icon="check", height=BTN_H,
+                ft.ElevatedButton("Apply", icon="check", height=BTN_H, expand=True,
                                   style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=BTN_R), padding=ft.padding.symmetric(horizontal=BTN_PAD_H)),
                                   on_click=on_apply),
-                ft.ElevatedButton("Replace", icon="save", height=BTN_H,
+                ft.ElevatedButton("Replace", icon="save", height=BTN_H, expand=True,
                                   style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=BTN_R), padding=ft.padding.symmetric(horizontal=BTN_PAD_H)),
                                   on_click=on_replace),
-                ft.ElevatedButton("Delete", icon="delete", height=BTN_H,
+                ft.ElevatedButton("Delete", icon="delete", height=BTN_H, expand=True,
                                   style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=BTN_R), padding=ft.padding.symmetric(horizontal=BTN_PAD_H)),
                                   on_click=on_delete),
             ], spacing=6,
@@ -146,11 +149,12 @@ def build(page, state, ctx):
 
     def make_top_buttons(on_save_new, on_refresh):
         return ft.Row(
+            width=LIST_WIDTH,
             controls=[
-                ft.ElevatedButton("Save New Config", icon="save", bgcolor=theme.ACCENT, color="#0D0D0A", height=BTN_H,
+                ft.ElevatedButton("Save New Config", icon="save", bgcolor=theme.ACCENT, color="#0D0D0A", height=BTN_H, expand=2,
                                   style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=BTN_R), padding=ft.padding.symmetric(horizontal=BTN_PAD_H)),
                                   on_click=on_save_new),
-                ft.ElevatedButton("Refresh", icon="refresh", height=BTN_H,
+                ft.ElevatedButton("Refresh", icon="refresh", height=BTN_H, expand=1,
                                   style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=BTN_R), padding=ft.padding.symmetric(horizontal=BTN_PAD_H),
                                                        bgcolor="#1E1E1E", color=theme.TEXT),
                                   on_click=on_refresh),
@@ -221,7 +225,7 @@ def build(page, state, ctx):
             controls=[
                 theme.page_title("Configs"),
                 ft.Divider(height=8, color="#2A2A2A"),
-                ft.Row([left_name], spacing=6),
+                ft.Row([left_name], spacing=6, width=LIST_WIDTH),
                 left_top_btns,
                 left_list_box,
                 left_bottom_btns,
@@ -308,7 +312,7 @@ def build(page, state, ctx):
             controls=[
                 theme.page_title("Custom Macro Configs"),
                 ft.Divider(height=8, color="#2A2A2A"),
-                ft.Row([right_name], spacing=6),
+                ft.Row([right_name], spacing=6, width=LIST_WIDTH),
                 right_top_btns,
                 right_list_box,
                 right_bottom_btns,

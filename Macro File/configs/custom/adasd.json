@@ -1,0 +1,132 @@
+{
+  "custom_macros": [
+    {
+      "id": "cm_a2dfaedc",
+      "name": "New Macro",
+      "hotkey": "",
+      "mode": "once",
+      "enabled": true,
+      "steps": []
+    },
+    {
+      "id": "cm_08314456",
+      "name": "New Macro 2",
+      "hotkey": "",
+      "mode": "once",
+      "enabled": true,
+      "steps": []
+    },
+    {
+      "id": "cm_dd8c63d3",
+      "name": "New Macro 3",
+      "hotkey": "",
+      "mode": "once",
+      "enabled": true,
+      "steps": []
+    },
+    {
+      "id": "cm_212973ab",
+      "name": "New Macro 4",
+      "hotkey": "",
+      "mode": "once",
+      "enabled": true,
+      "steps": []
+    },
+    {
+      "id": "cm_cadee48e",
+      "name": "New Macro 5",
+      "hotkey": "",
+      "mode": "once",
+      "enabled": true,
+      "steps": []
+    },
+    {
+      "id": "cm_a7a361af",
+      "name": "New Macro 6",
+      "hotkey": "",
+      "mode": "once",
+      "enabled": true,
+      "steps": []
+    },
+    {
+      "id": "cm_8f836aad",
+      "name": "New Macro 7",
+      "hotkey": "",
+      "mode": "once",
+      "enabled": true,
+      "steps": []
+    },
+    {
+      "id": "cm_4c3b5b0c",
+      "name": "New Macro 8",
+      "hotkey": "",
+      "mode": "once",
+      "enabled": true,
+      "steps": []
+    },
+    {
+      "id": "cm_9ffc563a",
+      "name": "New Macro 9",
+      "hotkey": "",
+      "mode": "once",
+      "enabled": true,
+      "steps": []
+    },
+    {
+      "id": "cm_46a2ee7e",
+      "name": "New Macro 10",
+      "hotkey": "",
+      "mode": "once",
+      "enabled": true,
+      "steps": []
+    },
+    {
+      "id": "cm_978458df",
+      "name": "New Macro 11",
+      "hotkey": "",
+      "mode": "once",
+      "enabled": true,
+      "steps": []
+    },
+    {
+      "id": "cm_a4f6de5d",
+      "name": "New Macro 12",
+      "hotkey": "",
+      "mode": "once",
+      "enabled": true,
+      "steps": []
+    },
+    {
+      "id": "cm_f7ee6887",
+      "name": "New Macro 13",
+      "hotkey": "",
+      "mode": "once",
+      "enabled": true,
+      "steps": []
+    },
+    {
+      "id": "cm_f8ea35de",
+      "name": "New Macro 14",
+      "hotkey": "",
+      "mode": "once",
+      "enabled": true,
+      "steps": []
+    },
+    {
+      "id": "cm_d2a7eb59",
+      "name": "New Macro 15",
+      "hotkey": "",
+      "mode": "once",
+      "enabled": true,
+      "steps": []
+    }
+  ],
+  "macros": [],
+  "overlay_enabled": false,
+  "overlay_locked": true,
+  "roblox_check": false,
+  "roblox_sensitivity": "0.4",
+  "hud_pos": null,
+  "macros_on": true,
+  "macro_toggle_hotkey": "f4"
+}
