@@ -1,8 +1,24 @@
 """Custom Macro sekmesi: 15 kart, ekleme, silme ve tam sayfa ayar editoru."""
+import os
+import subprocess
+import sys
+
 import flet as ft
 
 from state import CUSTOM_MACRO_LIMIT, CUSTOM_MACRO_MODES, CUSTOM_MACRO_NAME
 from ui import theme
+
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _pythonw_executable():
+    """Prefer pythonw.exe so the calculator opens without a console window."""
+    exe = sys.executable
+    if os.path.basename(exe).lower() == "python.exe":
+        candidate = os.path.join(os.path.dirname(exe), "pythonw.exe")
+        if os.path.exists(candidate):
+            return candidate
+    return exe
 
 _COLUMNS = 3
 _ROWS = 5
@@ -1067,6 +1083,31 @@ def build(page, state, ctx):
         e.control.border = ft.border.all(1, theme.ACCENT if hovered else "#262626")
         theme.safe_update(e.control)
 
+    def open_calculator(e):
+        path = os.path.join(BASE, "calculator.py")
+        if not os.path.exists(path):
+            snack("Calculator file not found")
+            return
+        try:
+            subprocess.Popen([_pythonw_executable(), path], cwd=BASE)
+        except Exception as exc:
+            snack(f"Could not open calculator: {exc}")
+
+    calculator_btn = ft.ElevatedButton(
+        "Calculator",
+        data="custom_macro_calculator",
+        width=110,
+        height=36,
+        bgcolor="#1E1E1E",
+        color=theme.TEXT,
+        tooltip="Open sensitivity calculator",
+        style=ft.ButtonStyle(
+            shape=ft.RoundedRectangleBorder(radius=8),
+            padding=ft.padding.symmetric(horizontal=10, vertical=6),
+        ),
+        on_click=open_calculator,
+    )
+
     add_btn = ft.ElevatedButton(
         "+ Add Macro",
         data="custom_macro_add",
@@ -1087,9 +1128,11 @@ def build(page, state, ctx):
     list_view = ft.Column(
         controls=[
             ft.Row(
+                spacing=8,
                 controls=[
                     theme.page_title(CUSTOM_MACRO_NAME),
                     ft.Container(expand=True),
+                    calculator_btn,
                     add_btn,
                 ],
                 vertical_alignment=ft.CrossAxisAlignment.CENTER,

@@ -278,7 +278,8 @@ def superjumplefttab():
         with hold("q", "space"):
             sleep_ms(30)
             mouse_moveXY(540, 10)
-            with hold("mouse_left"):
+            sleep_ms(5)
+            with hold("space", "mouse_left"):
                 sleep_ms(WAIT_TIMES["wait28"])
 
 
@@ -288,7 +289,8 @@ def superjumprighttab():
         with hold("q", "space"):
             sleep_ms(30)
             mouse_moveXY(540, 10)
-            with hold("mouse_left"):
+            sleep_ms(5)
+            with hold("space", "mouse_left"):
                 sleep_ms(WAIT_TIMES["wait29"])
 
 
@@ -548,7 +550,7 @@ def roblox_sensitivity_calculator(sens_value):
     # Referans degerler (burayi elle duzenle)
     r1 = -12
     r2 = 36
-    r3 = -14
+    r3 = -18
     r4 = 360
     r5 = -100
     r6 = 200
