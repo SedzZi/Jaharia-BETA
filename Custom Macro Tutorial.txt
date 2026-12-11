@@ -1,0 +1,435 @@
+====================================================================
+                     JAHARIA - CUSTOM MACRO TUTORIAL
+====================================================================
+
+This guide explains what Custom Macros are, how to create and edit
+them, and how every step type (Mouse, Keyboard, Wait Time) works.
+It is written for the version of Jaharia that ships with this file.
+
+If you only read one thing: create a macro, add steps, set a hotkey,
+turn the card ON, and press Save. Then save your custom macros as a
+Custom Macro Config so they are not lost when the app closes.
+
+
+--------------------------------------------------------------------
+1. WHAT IS A CUSTOM MACRO?
+--------------------------------------------------------------------
+A Custom Macro is a sequence of actions you build yourself. Each
+action is a "step". When the macro's hotkey is pressed, Jaharia runs
+the steps from top to bottom.
+
+A step can:
+  - Move the mouse (to a coordinate, by a relative amount, or click)
+  - Press / release a keyboard key
+  - Wait for a number of milliseconds
+
+You can chain as many steps as you want, reorder them, and repeat the
+whole sequence while a key is held. Custom Macros are separate from
+the built-in macros (Lethal, Twist, Super Jump, Backdash, etc.) and
+do not replace them.
+
+Limits:
+  - Maximum 15 custom macros.
+  - The tab shows them in a 3-column grid (5 cards per column).
+  - Card #16 and beyond are not possible; delete one first.
+
+
+--------------------------------------------------------------------
+2. BEFORE YOU START
+--------------------------------------------------------------------
+Make sure the basics are set up:
+
+  - Run Jaharia with administrator rights if your game needs it.
+    The launcher has a "Start as Administrator" checkbox (on by
+    default). Some games ignore simulated input from non-elevated
+    programs.
+  - The master switch must be ON. By default the master toggle key
+    is F4 (see the General tab, "Macro Toggle Buton"). F4 pauses /
+    resumes ALL macros, including custom ones.
+  - If "Roblox Check" is enabled in the General tab, macros only run
+    while Roblox is the active window. Turn it off while testing in
+    another application.
+  - Keep Jaharia running while you use the macro. Closing the app
+    stops all hotkeys.
+
+
+--------------------------------------------------------------------
+3. THE CUSTOM MACRO TAB
+--------------------------------------------------------------------
+Open the "Custom Macro" tab from the left sidebar.
+
+At the top right you have:
+  - Calculator : opens a small sensitivity/angle calculator.
+  - + Add Macro: creates a new empty macro card.
+
+Each card shows:
+  - Macro name
+  - Hotkey badge (or "No hotkey")
+  - Mode (Once / Hold)
+  - A toggle switch  -> turns this macro ON/OFF
+  - Gear icon        -> opens the full-page editor
+  - Trash icon       -> deletes the macro (asks for confirmation)
+
+A macro only runs when BOTH are true:
+  1. Its card switch is ON.
+  2. The master switch is ON (F4 by default).
+
+
+--------------------------------------------------------------------
+4. CREATE A MACRO (QUICK START)
+--------------------------------------------------------------------
+  1. Click "+ Add Macro". A card named "New Macro" appears.
+  2. Click the gear icon on the card. The editor opens.
+  3. Type a name in "Macro Name".
+  4. Click the hotkey box, then press the key you want to use.
+     The captured key is shown in the box.
+  5. Choose the mode: Once or Hold (explained below).
+  6. Add steps with the Mouse / Keyboard / Wait Time buttons.
+  7. Select a step on the left to edit it on the right.
+  8. Click "Save" (or "Save & Exit") to keep the changes.
+  9. Turn the card switch ON.
+ 10. Press your hotkey in-game.
+
+The editor does not have a separate page title; everything is on one
+page: name + hotkey + mode on top, the step list on the left, and the
+selected step's settings on the right.
+
+Leave the editor:
+  - Save          : saves and stays in the editor.
+  - Exit          : leaves; if there are unsaved changes it asks
+                    whether to exit without saving or save & exit.
+
+
+--------------------------------------------------------------------
+5. MACRO NAME, HOTKEY AND MODE
+--------------------------------------------------------------------
+MACRO NAME
+  - Must not be empty.
+  - Must be unique. Two custom macros cannot have the same name.
+
+HOTKEY
+  - Click the hotkey box, then press the key/combination.
+  - The box shows "Press a key..." while waiting.
+  - Avoid using the same key as another enabled macro. If two
+    macros share a key, one of them may not run (built-in macros
+    have priority) and the app prints a conflict warning.
+  - A macro with no hotkey can never be triggered. Give it one.
+
+MODE
+  - Once : press the hotkey once -> the steps run one time.
+           This is the default.
+  - Hold : while the hotkey is held down, the steps repeat in a
+           loop. Releasing the key stops the loop. The macro also
+           stops safely if a key-release event is missed.
+
+Use Once for a single combo, Hold for continuous actions (for
+example, repeatedly clicking or moving while a key is held).
+
+
+--------------------------------------------------------------------
+6. THE STEP LIST (LEFT SIDE)
+--------------------------------------------------------------------
+Every step you add appears as a numbered row on the left.
+
+  - Click a row to select it; its settings appear on the right.
+  - The small arrow icon shows a direction hint:
+        Down arrow : the step holds/presses something down, or
+                     moves the mouse down.
+        Up arrow   : the step releases something, or moves up.
+        No arrow   : neutral step (e.g. a normal click, a wait).
+  - Drag the handle on the right of a row to reorder steps.
+  - Click the trash icon on a row to delete that step.
+  - Steps run from top to bottom. Order matters!
+
+
+--------------------------------------------------------------------
+7. MOUSE STEP
+--------------------------------------------------------------------
+Click "Mouse" to add a mouse step. Then choose one of three kinds:
+
+(A) COORDINATE
+    Moves the cursor to an absolute screen position.
+      X : horizontal pixel coordinate (0 = left edge of screen)
+      Y : vertical pixel coordinate   (0 = top edge of screen)
+
+    The cursor jumps directly to (X, Y). Use this when you know the
+    exact position of a button or target. Screen resolution changes
+    will change what is at those pixels, so re-check after changing
+    resolution or display scaling.
+
+(B) RAW (relative movement)
+    Moves the cursor by an amount, relative to where it currently is.
+      Value   : how far to move (always a positive number)
+      Up/Down : vertical direction
+      Value   : horizontal amount
+      Left/Right : horizontal direction
+      Step    : how many small pieces the movement is split into
+      Step Wait: delay in milliseconds between the pieces
+                 (only shown when Step is greater than 1)
+
+    How it works:
+      - Direction decides the sign. "Up" and "Left" are negative.
+      - The movement is divided by Step and applied Step times.
+        Example: Value 100, Step 10 -> ten moves of ~10 pixels.
+      - With Step Wait, the app pauses between each piece. This
+        creates a smoother, more human-like move and can help games
+        that ignore instant cursor jumps.
+      - With Step = 1 and Step Wait = 0, it is one single jump.
+
+    Because each piece is rounded, the total can be off by a pixel
+    or two. That is normal.
+
+(C) CLICK
+    Presses a mouse button at the current cursor position.
+      Button : Left or Right
+      Action :
+        Hold    -> press and keep the button down
+        Up      -> release the button
+        Release -> a normal click (press + release)
+
+    To do a "hold for a while then release", use:
+        Mouse > Click > Hold
+        Wait Time (e.g. 500 ms)
+        Mouse > Click > Up
+    A plain "Release" is a full click, not just a release.
+
+
+--------------------------------------------------------------------
+8. KEYBOARD STEP
+--------------------------------------------------------------------
+Click "Keyboard" to add a keyboard step.
+
+  Key    : the key to use. Supported keys are:
+             Q W E R A S D F B Z X C V
+             Space, Shift, Ctrl
+             1 2 3 4 5 6 7 8 9 0
+  Action :
+    Hold    -> press and keep the key down
+    Up      -> release the key
+    Release -> a normal press + release (tap)
+
+Examples:
+  - "Space / Hold" ... "Space / Up" holds jump for the time between
+    the two steps.
+  - "Q / Release" is a quick tap of Q.
+  - Hold mode + "Q / Release" repeats Q taps while the hotkey is held.
+
+Keys outside this list are intentionally not supported by the
+Keyboard step; use the game's own supported keys from the list.
+
+Important: if a macro ends while a key is held, Jaharia releases all
+keys automatically so nothing stays stuck.
+
+
+--------------------------------------------------------------------
+9. WAIT TIME STEP
+--------------------------------------------------------------------
+Click "Wait Time" to add a delay.
+
+  Wait (ms) : how long to pause, in milliseconds.
+              1000 ms = 1 second.
+              500  ms = half a second.
+              50   ms = very short pause.
+
+Waits are what control the rhythm of the macro. Without waits, all
+steps run almost instantly. If a macro "does nothing" in-game, try
+adding a Wait Time between actions (e.g. 30-100 ms) so the game can
+register each input.
+
+A wait of 0 is allowed (no pause). Negative values are treated as 0.
+
+
+--------------------------------------------------------------------
+10. ONCE vs HOLD - DETAILED
+--------------------------------------------------------------------
+ONCE:
+  Hotkey pressed -> steps run once -> done.
+  The macro cannot start again until the previous run finishes.
+
+HOLD:
+  Hotkey down -> the whole step list repeats in a loop.
+  Hotkey up   -> the loop stops at the next step boundary.
+  The app also checks the key state every 250 ms, so even if the
+  release event is missed the macro stops.
+
+Hold is ideal for:
+  - Repeated clicking while holding a key
+  - Repeated small movements
+  - "Turbo" style behavior
+
+Be careful with Hold + "Hold" or "Up" actions: a step that presses a
+key/button down will run again each loop. Pressing an already-pressed
+key is usually harmless, but it is cleaner to use "Release" (tap) for
+repeated actions and reserve Hold/Up pairs for Once macros.
+
+
+--------------------------------------------------------------------
+11. ENABLE, HOTKEY CONFLICTS AND THE MASTER SWITCH
+--------------------------------------------------------------------
+For a custom macro to fire:
+  - Card switch ON
+  - Master switch ON (F4 by default)
+  - A valid hotkey is set
+  - If Roblox Check is ON, Roblox must be the foreground window
+
+Conflicts:
+  - Custom and built-in macros can share the same key. When that
+    happens, built-in macros are triggered first and the app logs a
+    conflict. The custom macro may still fire, but the result can be
+    unpredictable. Always use a unique hotkey.
+  - Two custom macros with the same hotkey can both try to run; the
+    macro lock lets only one run at a time. Again: use unique keys.
+
+The HUD (if enabled) lists enabled macros and their hotkeys, so you
+can see what is active.
+
+
+--------------------------------------------------------------------
+12. SAVING YOUR WORK (IMPORTANT)
+--------------------------------------------------------------------
+Inside the editor:
+  - "Save" saves the current macro and keeps you in the editor.
+  - "Save & Exit" saves and returns to the card grid.
+  - "Exit" leaves without saving (it warns if there are changes).
+
+Custom macros live in the running app's state. To keep them for the
+next launch, save them as a Custom Macro Config:
+
+  1. Open the "Config" tab.
+  2. Use the RIGHT side: "Custom Macro Configs".
+  3. Type a name, click "Save New Config".
+  4. To load later: select the config and click "Apply".
+  5. "Replace" overwrites the selected config with your current
+     custom macros.
+  6. "Delete" removes the config file.
+
+The LEFT side ("Configs") stores normal app settings (built-in
+macros, overlay, sensitivity, etc.). Normal configs do NOT contain
+custom macros, so applying a normal config will not delete your
+custom macros. Keep the two systems separate:
+  - Normal Configs        -> everything except custom macros
+  - Custom Macro Configs  -> only custom macros
+
+Tip: after you finish a nice custom macro set, save a Custom Macro
+Config immediately. A crash or a restart without saving loses it.
+
+
+--------------------------------------------------------------------
+13. CALCULATOR BUTTON
+--------------------------------------------------------------------
+Next to "+ Add Macro" there is a "Calculator" button. It opens a
+separate window with two fields:
+
+  Sensitivity : your in-game sensitivity value
+  Angle       : angle in degrees
+
+The result updates automatically while you type:
+
+  reference = 720 / sensitivity
+  result    = (angle / 360) * reference
+
+Use it to convert a turn angle into the value a raw mouse macro needs.
+The calculator is only a helper; it does not change any macro.
+
+
+--------------------------------------------------------------------
+14. WORKED EXAMPLES
+--------------------------------------------------------------------
+EXAMPLE A - Tap Q once
+  Steps:
+    1. Keyboard -> Q -> Release
+  Mode: Once
+  Hotkey: e.g. "n"
+
+EXAMPLE B - Hold left mouse button for 0.5 s
+  Steps:
+    1. Mouse -> Click -> Left -> Hold
+    2. Wait Time -> 500
+    3. Mouse -> Click -> Left -> Up
+  Mode: Once
+
+EXAMPLE C - Move up 100 px smoothly
+  Steps:
+    1. Mouse -> Raw
+       Value (Y): 100, Direction: Up
+       Value (X): 0,   Direction: Right
+       Step: 10, Step Wait: 5
+  Result: ten ~10 px upward moves with 5 ms between them.
+
+EXAMPLE D - Turbo click while holding a key
+  Steps:
+    1. Mouse -> Click -> Left -> Release
+    2. Wait Time -> 80
+  Mode: Hold
+  Hold the hotkey: it clicks about every 80 ms until you release it.
+
+EXAMPLE E - Jump combo
+  Steps:
+    1. Keyboard -> Space -> Release
+    2. Wait Time -> 60
+    3. Keyboard -> Q -> Release
+  Mode: Once
+
+
+--------------------------------------------------------------------
+15. TIPS AND TROUBLESHOOTING
+--------------------------------------------------------------------
+Nothing happens when I press the hotkey:
+  - Is the card switch ON?
+  - Is the master switch ON? (Press F4 and check.)
+  - Is Roblox Check ON while you are testing outside Roblox?
+  - Is another macro using the same hotkey?
+  - Does the macro have a hotkey at all?
+
+The macro runs but the game ignores it:
+  - Run Jaharia as administrator.
+  - Add Wait Time steps (30-100 ms) between actions.
+  - Some games need the window focused; click the game first.
+  - Try Raw mouse movement with Step > 1 instead of Coordinate.
+
+Keys/buttons stay stuck:
+  - Jaharia releases everything when a macro ends. If something is
+    still stuck, press the key/button once manually or restart the
+    app.
+
+The macro fires too fast:
+  - Increase Wait Time values.
+  - Increase Step Wait for Raw movement.
+  - Use Hold mode with a longer wait for repeated actions.
+
+My custom macros disappeared:
+  - You probably restarted without saving a Custom Macro Config.
+    Recreate them and save via Config -> Custom Macro Configs.
+  - Applying a Custom Macro Config replaces the current set with
+    the saved one. Applying a normal config does not.
+
+I cannot add another macro:
+  - The limit is 15. Delete one you no longer need.
+
+The mouse goes to the wrong place:
+  - Coordinate steps use absolute screen pixels. Changing Windows
+    scaling or the game's resolution changes what is at those pixels.
+  - Prefer Raw movement for portable macros.
+
+Reordering is hard:
+  - Grab the drag handle on the right side of the step row, not the
+    row itself (clicking the row selects it).
+
+Only some keys are available:
+  - The Keyboard step supports the keys listed in section 8 by
+    design. Use one of those keys.
+
+
+--------------------------------------------------------------------
+16. SAFETY / FAIR PLAY
+--------------------------------------------------------------------
+Macros simulate keyboard and mouse input. Use them responsibly and
+follow the rules of the game and platform you play on. Jaharia is an
+open-source project; review the code if you are unsure what it does.
+This tool was built with free AI assistance and is tested mainly on
+the author's own PC, so bugs are possible. Report issues on Discord
+and include what you did, what you expected, and what happened.
+
+====================================================================
+                          END OF TUTORIAL
+====================================================================

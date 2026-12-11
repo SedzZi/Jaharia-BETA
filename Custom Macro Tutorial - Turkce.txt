@@ -1,0 +1,464 @@
+====================================================================
+                  JAHARIA - ÖZEL MAKRO EĞİTİMİ
+                        (TÜRKÇE SÜRÜM)
+====================================================================
+
+Bu rehber Özel Makroların (Custom Macro) ne olduğunu, nasıl
+oluşturulup düzenleneceğini ve her adım tipinin (Mouse, Keyboard,
+Wait Time) nasıl çalıştığını anlatır. Bu dosyanın yanında gelen
+Jaharia sürümü için yazılmıştır.
+
+Sadece tek bir şey okuyacaksanız: bir makro oluşturun, adımlar
+ekleyin, bir hotkey atayın, kartın anahtarını ON yapın ve Save'e
+basın. Sonra makrolarınızı "Custom Macro Config" olarak kaydedin ki
+uygulama kapanınca kaybolmasın.
+
+
+--------------------------------------------------------------------
+1. ÖZEL MAKRO (CUSTOM MACRO) NEDİR?
+--------------------------------------------------------------------
+Özel Makro, kendi oluşturduğunuz bir aksiyon dizisidir. Her aksiyon
+bir "adım" (step) dır. Makronun hotkey'ine basıldığında Jaharia
+adımları yukarıdan aşağıya doğru çalıştırır.
+
+Bir adım şunlardan biri olabilir:
+  - Mouse'u hareket ettirmek (bir koordinata, göreli bir miktar
+    kadar veya tıklamak)
+  - Bir klavye tuşuna basmak / bırakmak
+  - Belirli bir milisaniye beklemek
+
+İstediğiniz kadar adım ekleyebilir, bunları yeniden sıralayabilir
+ve bir tuş basılı tutulduğunda tüm diziyi tekrarlatabilirsiniz.
+Özel Makrolar yerleşik makrolardan (Lethal, Twist, Super Jump,
+Backdash vb.) bağımsızdır ve onların yerini almaz.
+
+Sınırlar:
+  - En fazla 15 özel makro.
+  - Sekme bunları 3 sütunlu bir ızgarada gösterir (sütun başına
+    5 kart).
+  - 16. kart ve sonrası mümkün değildir; önce bir tane silin.
+
+
+--------------------------------------------------------------------
+2. BAŞLAMADAN ÖNCE
+--------------------------------------------------------------------
+Temel ayarların yapıldığından emin olun:
+
+  - Oyununuz gerektiriyorsa Jaharia'yı yönetici haklarıyla
+    çalıştırın. Launcher'da "Start as Administrator" onay kutusu
+    vardır (varsayılan olarak açık). Bazı oyunlar yönetici
+    olmayan programlardan gelen taklit girdileri yok sayar.
+  - Ana anahtar (master switch) ON olmalıdır. Varsayılan olarak
+    ana geçiş tuşu F4'tür (General sekmesi, "Macro Toggle Buton").
+    F4 TÜM makroları, özel makrolar dahil, duraklatır / devam
+    ettirir.
+  - General sekmesinde "Roblox Check" açıksa, makrolar yalnızca
+    Roblox aktif pencereyken çalışır. Başka bir uygulamada test
+    ederken bunu kapatın.
+  - Makroyu kullanırken Jaharia'yı açık tutun. Uygulamayı kapatmak
+    tüm hotkey'leri durdurur.
+
+
+--------------------------------------------------------------------
+3. ÖZEL MAKRO SEKMESİ
+--------------------------------------------------------------------
+Sol kenar çubuğundan "Custom Macro" sekmesini açın.
+
+Sağ üstte şu seçenekler vardır:
+  - Calculator : küçük bir hassasiyet/açı hesaplayıcısı açar.
+  - + Add Macro: yeni ve boş bir makro kartı oluşturur.
+
+Her kart şunları gösterir:
+  - Makro adı
+  - Hotkey rozeti (veya "No hotkey")
+  - Mod (Once / Hold)
+  - Bir anahtar (toggle) -> bu makroyu ON/OFF yapar
+  - Dişli simgesi      -> tam sayfa editörü açar
+  - Çöp kutusu simgesi -> makroyu siler (onay ister)
+
+Bir makro yalnızca şu İKİ koşul birlikte sağlanınca çalışır:
+  1. Kartın anahtarı ON.
+  2. Ana anahtar ON (varsayılan F4).
+
+
+--------------------------------------------------------------------
+4. MAKRO OLUŞTURMA (HIZLI BAŞLANGIÇ)
+--------------------------------------------------------------------
+  1. "+ Add Macro" tıklayın. "New Macro" adında bir kart çıkar.
+  2. Karttaki dişli simgesine tıklayın. Editör açılır.
+  3. "Macro Name" alanına bir ad yazın.
+  4. Hotkey kutusuna tıklayın, sonra kullanmak istediğiniz tuşa
+     basın. Yakalanan tuş kutuda gösterilir.
+  5. Modu seçin: Once veya Hold (aşağıda anlatılıyor).
+  6. Mouse / Keyboard / Wait Time butonlarıyla adım ekleyin.
+  7. Düzenlemek için soldan bir adım seçin; ayarları sağda çıkar.
+  8. Değişiklikleri kaydetmek için "Save" (veya "Save & Exit")
+     tıklayın.
+  9. Kartın anahtarını ON yapın.
+ 10. Oyun içinde hotkey'inize basın.
+
+Editörün ayrı bir sayfa başlığı yoktur; her şey tek sayfadır:
+üstte ad + hotkey + mod, solda adım listesi, sağda seçili adımın
+ayarları.
+
+Editörden çıkış:
+  - Save          : kaydeder ve editörde kalır.
+  - Exit          : çıkar; kaydedilmemiş değişiklik varsa
+                    kaydetmeden çıkmak mı yoksa kaydedip çıkmak mı
+                    istediğinizi sorar.
+
+
+--------------------------------------------------------------------
+5. MAKRO ADI, HOTKEY VE MOD
+--------------------------------------------------------------------
+MAKRO ADI
+  - Boş olamaz.
+  - Benzersiz olmalıdır. İki özel makro aynı ada sahip olamaz.
+
+HOTKEY
+  - Hotkey kutusuna tıklayın, sonra tuşu/tuş kombinasyonunu basın.
+  - Kutu beklerken "Press a key..." gösterir.
+  - Başka etkin bir makronun kullandığı tuşu kullanmaktan kaçının.
+    İki makro aynı tuşu paylaşırsa biri çalışmayabilir (yerleşik
+    makroların önceliği vardır) ve uygulama bir çakışma uyarısı
+    yazar.
+  - Hotkey'i olmayan bir makro asla tetiklenemez. Mutlaka bir tane
+    atayın.
+
+MOD
+  - Once : hotkey'e bir kez basıldığında adımlar bir kez çalışır.
+           Bu varsayılandır.
+  - Hold : hotkey basılı tutuldukça adımlar bir döngü içinde
+           tekrarlanır. Tuş bırakılınca döngü durur. Tuş bırakma
+           olayı kaçırılsa bile makro güvenli şekilde durur.
+
+Tek bir kombinasyon için Once, sürekli aksiyonlar için Hold
+kullanın (örneğin bir tuş basılı tutulurken tekrar tekrar tıklamak
+veya hareket etmek).
+
+
+--------------------------------------------------------------------
+6. ADIM LİSTESİ (SOL TARAF)
+--------------------------------------------------------------------
+Eklediğiniz her adım solda numaralı bir satır olarak görünür.
+
+  - Bir satıra tıklayarak seçin; ayarları sağda görünür.
+  - Küçük ok simgesi bir yön ipucu gösterir:
+        Aşağı ok  : adım bir şeyi basılı tutar/basar veya mouse'u
+                    aşağı hareket ettirir.
+        Yukarı ok : adım bir şeyi bırakır veya yukarı hareket
+                    ettirir.
+        Ok yok    : nötr adım (örneğin normal bir tık veya bekleme).
+  - Adımları yeniden sıralamak için satırın sağındaki tutamacı
+    sürükleyin.
+  - O adımı silmek için satırdaki çöp kutusu simgesine tıklayın.
+  - Adımlar yukarıdan aşağıya çalışır. Sıra önemlidir!
+
+
+--------------------------------------------------------------------
+7. MOUSE ADIMI
+--------------------------------------------------------------------
+Mouse adımı eklemek için "Mouse" tıklayın. Sonra üç türden birini
+seçin:
+
+(A) COORDINATE (KOORDİNAT)
+    İmleci mutlak bir ekran konumuna taşır.
+      X : yatay piksel koordinatı (0 = ekranın sol kenarı)
+      Y : dikey piksel koordinatı  (0 = ekranın üst kenarı)
+
+    İmleç doğrudan (X, Y) noktasına atlar. Bir butonun veya hedefin
+    tam konumunu biliyorsanız bunu kullanın. Ekran çözünürlüğü
+    değişirse o piksellerde başka şey olacaktır; çözünürlük veya
+    ekran ölçeğini değiştirdikten sonra tekrar kontrol edin.
+
+(B) RAW (GÖRELİ HAREKET)
+    İmleci bulunduğu konuma göre bir miktar hareket ettirir.
+      Value     : ne kadar hareket edileceği (her zaman pozitif)
+      Up/Down   : dikey yön
+      Value     : yatay miktar
+      Left/Right: yatay yön
+      Step      : hareketin kaç küçük parçaya bölüneceği
+      Step Wait : parçalar arasındaki gecikme, milisaniye
+                  (yalnızca Step 1'den büyükse görünür)
+
+    Nasıl çalışır:
+      - Yön işareti belirler. "Up" ve "Left" negatiftir.
+      - Hareket Step'e bölünür ve Step kez uygulanır.
+        Örnek: Value 100, Step 10 -> yaklaşık 10 piksellik on
+        hareket.
+      - Step Wait ile uygulama her parça arasında bekler. Bu daha
+        yumuşak ve insan benzeri bir hareket oluşturur; anlık imleç
+        atlamalarını yok sayan oyunlara yardımcı olabilir.
+      - Step = 1 ve Step Wait = 0 ise tek bir atlama olur.
+
+    Her parça yuvarlandığı için toplam bir iki piksel sapabilir.
+    Bu normaldir.
+
+(C) CLICK (TIKLAMA)
+    İmlecin mevcut konumunda bir mouse tuşuna basar.
+      Button : Left veya Right
+      Action :
+        Hold    -> basar ve tuşu basılı tutar
+        Up      -> tuşu bırakır
+        Release -> normal bir tık (bas + bırak)
+
+    "Bir süre basılı tut sonra bırak" yapmak için şu adımları
+    kullanın:
+        Mouse > Click > Hold
+        Wait Time (örneğin 500 ms)
+        Mouse > Click > Up
+    Düz "Release" tam bir tıktır, yalnızca bırakma değildir.
+
+
+--------------------------------------------------------------------
+8. KLAVYE ADIMI
+--------------------------------------------------------------------
+Klavye adımı eklemek için "Keyboard" tıklayın.
+
+  Key    : kullanılacak tuş. Desteklenen tuşlar:
+             Q W E R A S D F B Z X C V
+             Space, Shift, Ctrl
+             1 2 3 4 5 6 7 8 9 0
+  Action :
+    Hold    -> basar ve tuşu basılı tutar
+    Up      -> tuşu bırakır
+    Release -> normal bas + bırak (tek dokunuş)
+
+Örnekler:
+  - "Space / Hold" ... "Space / Up" iki adım arasındaki süre
+    boyunca zıplamayı basılı tutar.
+  - "Q / Release" Q tuşuna hızlı bir dokunuştur.
+  - Hold modu + "Q / Release", hotkey basılı tutulurken Q
+    dokunuşlarını tekrarlar.
+
+Bu liste dışındaki tuşlar Keyboard adımı tarafından bilinçli olarak
+desteklenmez; listedeki tuşlardan birini kullanın.
+
+Önemli: bir makro bir tuş basılı kalmışken biterse, Jaharia tüm
+tuşları otomatik olarak bırakır, böylece hiçbir şey takılı kalmaz.
+
+
+--------------------------------------------------------------------
+9. WAIT TIME (BEKLEME) ADIMI
+--------------------------------------------------------------------
+Gecikme eklemek için "Wait Time" tıklayın.
+
+  Wait (ms) : ne kadar duracağı, milisaniye cinsinden.
+              1000 ms = 1 saniye.
+              500  ms = yarım saniye.
+              50   ms = çok kısa bir duraklama.
+
+Beklemeler makronun ritmini belirler. Bekleme olmadan tüm adımlar
+neredeyse anında çalışır. Bir makro oyun içinde "hiçbir şey
+yapmıyor" gibi görünüyorsa aksiyonlar arasına bir Wait Time eklemeyi
+deneyin (örneğin 30-100 ms) ki oyun her girdiyi kaydedebilsin.
+
+0 ms bekleme serbesttir (duraklama yok). Negatif değerler 0 kabul
+edilir.
+
+
+--------------------------------------------------------------------
+10. ONCE ve HOLD - DETAYLI
+--------------------------------------------------------------------
+ONCE:
+  Hotkey basıldı -> adımlar bir kez çalışır -> biter.
+  Önceki çalışma bitmeden makro yeniden başlayamaz.
+
+HOLD:
+  Hotkey basılı -> tüm adım listesi bir döngü içinde tekrarlanır.
+  Hotkey bırakıldı -> döngü bir sonraki adım sınırında durur.
+  Uygulama ayrıca tuş durumunu her 250 ms'de kontrol eder, böylece
+  bırakma olayı kaçırılsa bile makro durur.
+
+Hold idealdir:
+  - Bir tuş basılı tutulurken tekrar tekrar tıklamak
+  - Tekrar tekrar küçük hareketler
+  - "Turbo" tarzı davranış
+
+Hold + "Hold" veya "Up" aksiyonları konusunda dikkatli olun: bir
+tuş/tuş düğmesini basılı tutan adım her döngüde tekrar çalışır.
+Zaten basılı bir tuşa basmak genelde zararsızdır, ancak tekrarlanan
+aksiyonlar için "Release" (dokunuş) kullanmak ve Hold/Up çiftlerini
+Once makrolarına saklamak daha temizdir.
+
+
+--------------------------------------------------------------------
+11. ETKİNLEŞTİRME, HOTKEY ÇAKIŞMALARI VE ANA ANAHTAR
+--------------------------------------------------------------------
+Bir özel makronun tetiklenmesi için:
+  - Kart anahtarı ON
+  - Ana anahtar ON (varsayılan F4)
+  - Geçerli bir hotkey atanmış
+  - Roblox Check ON ise Roblox ön planda olmalıdır
+
+Çakışmalar:
+  - Özel ve yerleşik makrolar aynı tuşu paylaşabilir. Bu olduğunda
+    yerleşik makrolar önce tetiklenir ve uygulama çakışmayı
+    kaydeder. Özel makro yine de çalışabilir ama sonuç tahmin
+    edilemez olabilir. Her zaman benzersiz bir hotkey kullanın.
+  - Aynı hotkey'e sahip iki özel makro da çalışmayı deneyebilir;
+    makro kilidi aynı anda yalnızca birinin çalışmasına izin verir.
+    Yine: benzersiz tuşlar kullanın.
+
+HUD (etkinse) açık makroları ve hotkey'lerini listeler, böylece neyin
+aktif olduğunu görebilirsiniz.
+
+
+--------------------------------------------------------------------
+12. ÇALIŞMALARINIZI KAYDETMEK (ÖNEMLİ)
+--------------------------------------------------------------------
+Editör içinde:
+  - "Save" mevcut makroyu kaydeder ve editörde kalır.
+  - "Save & Exit" kaydeder ve kart ızgarasına döner.
+  - "Exit" kaydetmeden çıkar (değişiklik varsa uyarır).
+
+Özel makrolar çalışan uygulamanın durumunda yaşar. Bir sonraki
+açılışta korumak için bunları bir Custom Macro Config olarak
+kaydedin:
+
+  1. "Config" sekmesini açın.
+  2. SAĞ tarafı kullanın: "Custom Macro Configs".
+  3. Bir ad yazın, "Save New Config" tıklayın.
+  4. Daha sonra yüklemek için: configi seçin ve "Apply" tıklayın.
+  5. "Replace" seçili configin üzerine mevcut özel makrolarınızı
+     yazar.
+  6. "Delete" config dosyasını siler.
+
+SOL taraf ("Configs") normal uygulama ayarlarını (yerleşik makrolar,
+overlay, hassasiyet vb.) saklar. Normal configler özel makroları
+İÇERMEZ, bu yüzden bir normal config uygulamak özel makrolarınızı
+silmez. İki sistemi ayrı tutun:
+  - Normal Configs        -> özel makrolar dışındaki her şey
+  - Custom Macro Configs  -> yalnızca özel makrolar
+
+İpucu: güzel bir özel makro seti bitirdikten sonra hemen bir Custom
+Macro Config kaydedin. Kaydetmeden yaşanan bir çökme veya yeniden
+başlatma bunu kaybeder.
+
+
+--------------------------------------------------------------------
+13. CALCULATOR (HESAPLAYICI) BUTONU
+--------------------------------------------------------------------
+"+ Add Macro" yanında bir "Calculator" butonu vardır. İki alanlı
+ayrı bir pencere açar:
+
+  Sensitivity : oyun içi hassasiyet değeriniz
+  Angle       : açı, derece cinsinden
+
+Sonuç siz yazarken otomatik güncellenir:
+
+  referans = 720 / sensitivity
+  sonuç    = (angle / 360) * referans
+
+Bir dönüş açısını raw mouse makrosunun ihtiyaç duyduğu değere
+çevirmek için kullanın. Hesaplayıcı yalnızca bir yardımcıdır; hiçbir
+makroyu değiştirmez.
+
+
+--------------------------------------------------------------------
+14. ÖRNEK ÇALIŞMALAR
+--------------------------------------------------------------------
+ÖRNEK A - Q'ya bir kez dokun
+  Adımlar:
+    1. Keyboard -> Q -> Release
+  Mod: Once
+  Hotkey: örneğin "n"
+
+ÖRNEK B - Sol mouse tuşunu 0.5 sn basılı tut
+  Adımlar:
+    1. Mouse -> Click -> Left -> Hold
+    2. Wait Time -> 500
+    3. Mouse -> Click -> Left -> Up
+  Mod: Once
+
+ÖRNEK C - 100 px yukarı yumuşak hareket
+  Adımlar:
+    1. Mouse -> Raw
+       Value (Y): 100, Direction: Up
+       Value (X): 0,   Direction: Right
+       Step: 10, Step Wait: 5
+  Sonuç: aralarında 5 ms olan on adet ~10 px'lik yukarı hareket.
+
+ÖRNEK D - Bir tuş basılı tutulurken turbo tık
+  Adımlar:
+    1. Mouse -> Click -> Left -> Release
+    2. Wait Time -> 80
+  Mod: Hold
+  Hotkey'i basılı tutun: bırakana kadar yaklaşık her 80 ms'de bir
+  tıklar.
+
+ÖRNEK E - Zıplama kombinasyonu
+  Adımlar:
+    1. Keyboard -> Space -> Release
+    2. Wait Time -> 60
+    3. Keyboard -> Q -> Release
+  Mod: Once
+
+
+--------------------------------------------------------------------
+15. İPUÇLARI VE SORUN GİDERME
+--------------------------------------------------------------------
+Hotkey'e bastığımda hiçbir şey olmuyor:
+  - Kart anahtarı ON mu?
+  - Ana anahtar ON mu? (F4'e basıp kontrol edin.)
+  - Roblox dışında test ederken Roblox Check ON mu?
+  - Aynı hotkey'i kullanan başka bir makro var mı?
+  - Makronun bir hotkey'i var mı?
+
+Makro çalışıyor ama oyun yok sayıyor:
+  - Jaharia'yı yönetici olarak çalıştırın.
+  - Aksiyonlar arasına Wait Time adımları ekleyin (30-100 ms).
+  - Bazı oyunlar pencerenin odakta olmasını ister; önce oyuna
+    tıklayın.
+  - Coordinate yerine Step > 1 ile Raw mouse hareketini deneyin.
+
+Tuşlar/düğmeler takılı kalıyor:
+  - Bir makro bitince Jaharia her şeyi bırakır. Hâlâ bir şey takılı
+    kalırsa tuşu/düğmeyi elle bir kez basın veya uygulamayı yeniden
+    başlatın.
+
+Makro çok hızlı tetikleniyor:
+  - Wait Time değerlerini arttırın.
+  - Raw hareket için Step Wait'i arttırın.
+  - Tekrarlanan aksiyonlar için daha uzun beklemeli Hold modu
+    kullanın.
+
+Özel makrolarım kayboldu:
+  - Muhtemelen bir Custom Macro Config kaydetmeden yeniden
+    başlattınız. Yeniden oluşturun ve Config -> Custom Macro
+    Configs üzerinden kaydedin.
+  - Bir Custom Macro Config uygulamak mevcut seti kaydedilenle
+    değiştirir. Normal bir config uygulamak değiştirmez.
+
+Bir makro daha ekleyemiyorum:
+  - Sınır 15'tir. Artık ihtiyaç duymadığınız birini silin.
+
+Mouse yanlış yere gidiyor:
+  - Coordinate adımları mutlak ekran piksellerini kullanır. Windows
+    ölçeğini veya oyunun çözünürlüğünü değiştirmek o piksellerde ne
+    olduğunu değiştirir.
+  - Taşınabilir makrolar için Raw hareketi tercih edin.
+
+Yeniden sıralama zor:
+  - Adım satırının sağ tarafındaki sürükleme tutamacından tutun,
+    satırın kendisinden değil (satıra tıklamak onu seçer).
+
+Yalnızca bazı tuşlar var:
+  - Keyboard adımı tasarım gereği bölüm 8'de listelenen tuşları
+    destekler. Bu tuşlardan birini kullanın.
+
+
+--------------------------------------------------------------------
+16. GÜVENLİK / ADİL OYUN
+--------------------------------------------------------------------
+Makrolar klavye ve mouse girdisini taklit eder. Bunları sorumlu
+şekilde kullanın ve oynadığınız oyunun/platformun kurallarına uyun.
+Jaharia açık kaynaklı bir projedir; ne yaptığından emin değilseniz
+kodu inceleyebilirsiniz. Bu araç ücretsiz yapay zeka desteğiyle
+geliştirilmiştir ve ağırlıklı olarak geliştiricinin kendi bilgisayarında
+test edilmiştir, bu yüzden hatalar mümkündür. Sorunları Discord'da
+bildirin ve ne yaptığınızı, ne beklediğinizi ve ne olduğunu ekleyin.
+
+====================================================================
+                        EĞİTİMİN SONU
+====================================================================
